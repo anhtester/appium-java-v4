@@ -1,0 +1,23 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+
+<!--
+  Chạy toàn bộ test app Anh Tester Book trên Appium 4.
+  Thứ tự: Register (tạo tài khoản mới, lưu configs/account.properties) -> Login (đọc lại tài khoản) -> Book
+-->
+<suite name="Anh Tester Book App - Appium 4" verbose="1">
+
+    <test name="Android - Pixel_10_Pro_XL" preserve-order="true">
+        <parameter name="platformName" value="Android"/>
+        <parameter name="deviceName" value="pixel10_book"/>
+        <parameter name="udid" value="emulator-5554"/>
+        <parameter name="host" value="127.0.0.1"/>
+        <parameter name="port" value="4723"/>
+        <parameter name="systemPort" value="8200"/>
+        <classes>
+            <class name="com.anhtester.testcases.RegisterTest"/>
+            <class name="com.anhtester.testcases.LoginTest"/>
+            <class name="com.anhtester.testcases.BookTest"/>
+        </classes>
+    </test>
+
+</suite>

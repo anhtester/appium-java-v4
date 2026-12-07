@@ -1,0 +1,256 @@
+# appium-java-v4
+
+Project mẫu **Mobile Test Automation với Appium 4 + Java** (Page Object Model, TestNG, Allure) – Anh Tester.
+
+App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulator `Pixel_10_Pro_XL` (Android 17).
+
+> Source code khoá học cũ chạy **Appium 2.x** vẫn giữ nguyên tại:
+> https://github.com/anhtester/AppiumJava122024_Multi_Platform
+
+---
+
+## 1. Công nghệ sử dụng
+
+| Thành phần | Phiên bản |
+|---|---|
+| Appium server | **4.0.2** |
+| Driver UiAutomator2 | **10.6.0** (từ 9.0.0 chỉ chạy với Appium 4) |
+| Driver XCUITest (iOS) | 13.8.6 (từ 13.0.0 chỉ chạy với Appium 4) |
+| Appium java-client | **11.1.0** |
+| Selenium | 4.54.0 (java-client 11 yêu cầu ≥ 4.50.0) |
+| Java | JDK 17+ |
+| Node.js | `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` |
+| Maven | Dùng **Maven Wrapper** có sẵn trong repo (`mvnw` / `mvnw.cmd`), không cần cài Maven |
+| TestNG / Allure / Log4j2 | 7.12.0 / 2.35.4 / 2.26.0 |
+
+---
+
+## 2. Cài đặt môi trường
+
+### 2.1. Cần cài sẵn trên máy
+- **JDK 17 trở lên** (đã set `JAVA_HOME`). Kiểm tra: `java -version`
+- **Node.js** đúng dải phiên bản ở trên. Kiểm tra: `node -v`
+- **Android SDK** (platform-tools, emulator) và đã tạo emulator, ví dụ `Pixel_10_Pro_XL`.
+
+> **Không cần cài Maven.** Lần chạy đầu tiên `mvnw` sẽ tự tải Maven 3.9.14 về thư mục `~/.m2/wrapper`.
+
+### 2.2. Gỡ Appium 3 (nếu có) và cài Appium 4
+
+```powershell
+# Gỡ Appium cũ
+npm uninstall -g appium
+
+# Xoá driver/plugin của Appium cũ (APPIUM_HOME mặc định là ~/.appium)
+Remove-Item -Recurse -Force "$env:USERPROFILE\.appium"
+
+# Cài Appium 4
+npm install -g appium@4
+appium -v
+
+# Cài driver (Appium 4 tự chọn bản driver tương thích)
+appium driver install uiautomator2
+appium driver install xcuitest
+appium driver list --installed
+```
+
+> Lưu ý: từ Appium 4, lệnh `npm install -g appium --drivers=...` **không còn** tự cài driver. Phải dùng `appium driver install`.
+
+> Driver Flutter (`appium-flutter-driver`, `appium-flutter-integration-driver`) hiện chỉ khai báo hỗ trợ `appium ^3.0.0`
+> nên **không cài được trên Appium 4** (npm báo `ERESOLVE`). Project này không dùng Flutter driver.
+
+### 2.3. Khởi động emulator
+
+```powershell
+emulator -avd Pixel_10_Pro_XL
+adb devices   # thấy emulator-5554  device
+```
+
+---
+
+## 3. Chạy test
+
+Test tự khởi động Appium server LOCAL (cấu hình `APPIUM_DRIVER_LOCAL_SERVICE = true` trong `config.properties`), không cần bật Appium bằng tay.
+
+```powershell
+# Chạy toàn bộ: Register -> Login -> Book
+.\mvnw.cmd clean test
+
+# Chạy từng module
+.\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_RegisterTest.xml"
+.\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_LoginTest.xml"
+.\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookTest.xml"
+```
+
+macOS / Linux / Git Bash dùng `./mvnw` thay cho `.\mvnw.cmd`.
+
+### Xem Allure report
+
+```powershell
+allure serve target/allure-results
+```
+
+Ảnh chụp màn hình và video lưu tại `exports/screenshots` và `exports/videos`.
+
+---
+
+## 4. Cấu trúc project
+
+```
+appium-java-v4
+├── mvnw, mvnw.cmd, .mvn/wrapper        # Maven Wrapper
+├── pom.xml
+└── src
+    ├── main/java/com/anhtester
+    │   ├── constants/ConfigData.java   # Đọc config.properties, device.json
+    │   ├── drivers/DriverManager.java  # ThreadLocal AppiumDriver
+    │   ├── helpers/                    # Capture (screenshot/video), Excel, Json, Properties, System
+    │   ├── keywords/MobileUI.java      # Keyword dùng chung: click, setText, swipe, wait, verify...
+    │   ├── reports/AllureManager.java
+    │   └── utils/                      # DateUtils, LogUtils
+    └── test
+        ├── java/com/anhtester
+        │   ├── common/BaseTest.java    # Start Appium server (@BeforeTest), tạo session (@BeforeMethod)
+        │   ├── listeners/              # TestListener, AllureListener
+        │   ├── pages/                  # Page Object: Base, Dashboard, SignIn, Register, Book
+        │   ├── testcases/              # RegisterTest, LoginTest, BookTest
+        │   └── utils/AccountManager.java  # Lưu/đọc tài khoản test vào account.properties
+        └── resources
+            ├── configs/config.properties
+            ├── configs/device.json     # Capability theo từng device
+            ├── configs/account.properties  # (tự sinh khi chạy RegisterTest, đã gitignore)
+            ├── suites/*.xml
+            └── test_data/data.json
+```
+
+---
+
+## 5. Cấu hình device (`device.json`)
+
+```json
+"pixel10_book": {
+   "platformName": "Android",
+   "platformVersion": "17",
+   "automationName": "UiAutomator2",
+   "deviceName": "Pixel_10_Pro_XL",
+   "udid": "emulator-5554",
+   "appPackage": "com.anhtester.book",
+   "appActivity": ".MainActivity",
+   "noReset": true,
+   "fullReset": false,
+   "autoGrantPermissions": true,
+   "forceAppLaunch": true,
+   "hideKeyboard": true
+}
+```
+
+| Capability | Ý nghĩa |
+|---|---|
+| `appPackage` / `appActivity` | Bắt buộc khi app **đã cài sẵn** trên máy và không truyền `app` |
+| `app` | Đường dẫn file `.apk`. Có `app` thì **không cần** `appPackage`/`appActivity` (Appium tự đọc từ manifest). Thiếu cả `app` lẫn app trên máy sẽ báo lỗi *"Either provide 'app' option to install..."* |
+| `noReset: true` | Giữ dữ liệu app giữa các session |
+| `forceAppLaunch: true` | Luôn khởi động lại app khi tạo session dù `noReset = true` (mỗi test bắt đầu từ Dashboard) |
+| `hideKeyboard: true` | Ẩn bàn phím ảo suốt session. Trên Gboard Android 17, gọi `hideKeyboard()` có thể mở nhầm màn hình Settings của bàn phím |
+| `noReset` + `fullReset` | Appium 4 **báo lỗi** nếu cả hai cùng `true` |
+
+Thiết bị thật: dùng mục `real_device_book`, điền `udid` = serial trong `adb devices`. Nếu app chưa cài thì điền `app` = đường dẫn file APK.
+
+---
+
+## 6. Test cases (22 case, đã chạy pass trên Appium 4.0.2 + Pixel_10_Pro_XL Android 17)
+
+### Luồng tài khoản test
+1. `RegisterTest.testRegisterSuccess` đăng ký **tài khoản mới** (email duy nhất theo thời gian), sau đó lưu vào
+   `src/test/resources/configs/account.properties`.
+2. Các test sau (`LoginTest`, `RegisterTest.testRegisterWithExistingEmail`) **đọc lại** tài khoản từ file này.
+3. Nếu chạy riêng `LoginTest` khi chưa có file, test tự đăng ký tài khoản mới trước rồi mới đăng nhập.
+
+### RegisterTest (7)
+| # | Test | Kiểm tra |
+|---|---|---|
+| 1 | `testRegisterPageDisplayed` | Màn hình Sign up hiển thị Name, Phone, Email, Password, Password Confirmation, nút Register |
+| 2 | `testRegisterWithEmptyForm` | Lỗi *Name/Email/Password/Password confirmation is required.* |
+| 3 | `testRegisterWithInvalidEmail` | Lỗi *Invalid email address* |
+| 4 | `testRegisterWithPasswordMismatch` | Lỗi *Password confirmation does not match.* |
+| 5 | `testRegisterSuccess` | Đăng ký mới thành công, chuyển về Sign in, lưu tài khoản vào file |
+| 6 | `testRegisterWithExistingEmail` | Đăng ký lại email đã có (đọc từ file), hiện lỗi *Email already exists.* |
+| 7 | `testNavigateFromRegisterToSignIn` | Link Sign in chuyển sang màn hình Sign in |
+
+### LoginTest (8)
+| # | Test | Kiểm tra |
+|---|---|---|
+| 1 | `testSignInPageDisplayed` | Màn hình Sign in hiển thị đủ field |
+| 2 | `testLoginWithEmptyForm` | Lỗi *Email is required.* / *Password is required.* |
+| 3 | `testLoginWithInvalidEmailFormat` | Lỗi *Invalid email address* |
+| 4 | `testLoginWithWrongPassword` | Email đúng (đọc từ file), sai mật khẩu, vẫn ở Sign in |
+| 5 | `testLoginWithUnregisteredEmail` | Email chưa đăng ký, vẫn ở Sign in |
+| 6 | `testLoginSuccess` | Đăng nhập bằng tài khoản trong file, Dashboard hiện *Welcome &lt;tên&gt;*, sau đó logout |
+| 7 | `testLogout` | Đăng nhập rồi Logout, quay về Sign in |
+| 8 | `testNavigateFromSignInToRegister` | Get started chuyển sang màn hình Register |
+
+### BookTest (7)
+| # | Test | Kiểm tra |
+|---|---|---|
+| 1 | `testBookPageDisplayed` | Tab Book hiển thị tiêu đề, ô tìm kiếm, Filter, Sort, tab All |
+| 2 | `testBookListHasData` | Danh sách có sách (*Showing … of N books*, N > 0) |
+| 3 | `testSearchBookFound` | Tìm từ khoá trong `data.json` ("API"), có sách chứa từ khoá |
+| 4 | `testSearchBookNotFound` | Từ khoá không tồn tại, *of 0 books* + *No data* |
+| 5 | `testFilterByCategoryCongNgheThongTin` | Lọc theo tab category, chỉ hiện sách đúng category |
+| 6 | `testFilterByCategoryKhoaHoc` | Như trên với category Khoa học |
+| 7 | `testNavigateBackToDashboard` | Từ tab Book quay về Dashboard |
+
+---
+
+## 7. Ghi chú kỹ thuật khi viết locator cho app này
+
+- App đặt `resource-id` **không có tiền tố package** (ví dụ `sign-in-email`). `AppiumBy.id("sign-in-email")` của UiAutomator2
+  tự thêm `com.anhtester.book:id/` nên **không tìm thấy**. Project dùng:
+  ```java
+  AppiumBy.androidUIAutomator("new UiSelector().resourceId(\"sign-in-email\")")
+  ```
+  (hàm `resourceId(...)` trong `BasePage`).
+- Form Register dài hơn màn hình: dùng `UiScrollable(...).scrollIntoView(...)` (hàm `scrollToResourceId(...)`).
+- Dữ liệu sách tải bất đồng bộ từ API: dùng explicit wait chờ text (`waitForTextContains`).
+- Phát hiện khi viết test: số trên tab category đôi khi **lớn hơn** tổng trong danh sách
+  (ví dụ tab *Công nghệ thông tin 7* nhưng danh sách *of 6 books*), nên test kiểm tra `tổng ≤ số trên tab` thay vì bằng tuyệt đối.
+
+---
+
+## 8. So sánh Appium 2 – Appium 3 – Appium 4
+
+| | **Appium 2** (7/2023) | **Appium 3** (8/2025) | **Appium 4** (15/11/2026, mới nhất 4.0.2) |
+|---|---|---|---|
+| Quy mô thay đổi | Đổi cả kiến trúc so với Appium 1: driver và plugin cài riêng | Nhỏ hơn, chủ yếu xoá API cũ | Nhỏ, tiếp tục dọn dẹp |
+| Node.js | ≥ 14.17 | `^20.19 \|\| ^22.12 \|\| >=24` | `^22.22.2 \|\| ^24.15 \|\| >=26` (bỏ Node 20) |
+| Giao thức | Nhận cả JSONWP lẫn W3C | Xoá 98 endpoint cũ (`/touch/perform`, `/appium/app/launch`, `toggle_wifi`…), chỉ nhận tham số W3C | Xoá thêm 12 endpoint (`GET /session/:id`, `/location`, `/network_connection`, `ime/*`) |
+| Cờ server | — | `--allow-insecure` bắt buộc có tiền tố (`uiautomator2:adb_shell`, `*:session_discovery`) | Xoá `--allow-cors`, `--strict-caps`, `--callback-*`, `--nodeconfig` (Grid 3)…; cờ không hợp lệ giờ báo lỗi; log mặc định `info` |
+| Capability | — | — | `noReset` + `fullReset` cùng `true` báo lỗi; xoá `appium:eventTimings`; tên capability chuẩn phân biệt hoa thường |
+| Driver | uiautomator2/xcuitest bản cũ | Các bản trước uiautomator2 9 / xcuitest 13 | **uiautomator2 ≥ 9.0.0**, **xcuitest ≥ 13.0.0**; driver Windows cũ bỏ, thay bằng `wincore` |
+| java-client đi kèm | 8.x, 9.x | 10.x | **11.1.0** |
+| Khác | — | Inspector dạng plugin, header che dữ liệu nhạy cảm trong log | `npm i -g appium --drivers=...` không còn tự cài driver; cờ mới `--app-url-rules` |
+
+### Các thay đổi trong code so với repo Appium 2 cũ
+
+| Thay đổi | Lý do |
+|---|---|
+| `java-client` 10.1.1 → **11.1.0**, Selenium 4.47 → **4.54** | java-client 11 hỗ trợ Appium 3/4, yêu cầu Selenium ≥ 4.50 |
+| `org.openqa.selenium.support.PageFactory` → `io.appium.java_client.support.PageFactory` | java-client 11 tự duy trì PageFactory, `AppiumFieldDecorator` không còn tương thích PageFactory của Selenium |
+| `AppiumDriver` không còn là `RemoteWebDriver` | Thư viện cần `RemoteWebDriver` (vd `appium_flutterfinder_java`) phải dùng `io.appium:java-client-selenium-bridge` |
+| Bỏ phần Flutter (`appium_flutterfinder_java`, BaseTestFlutterPlatform) | Driver Flutter chưa hỗ trợ Appium 4 |
+| Appium server start 1 lần mỗi `<test>` thay vì mỗi test method | Chạy nhanh hơn |
+| `TouchAction` | Không dùng (đã bị xoá ở java-client 11). Gesture dùng W3C Actions (`PointerInput`, `Sequence`) trong `MobileUI` |
+
+### Những thứ vẫn chạy bình thường trên Appium 4
+- W3C Actions (swipe/tap/zoom trong `MobileUI`), `mobile: scrollGesture`
+- `startRecordingScreen` / `stopRecordingScreen` (driver Android và XCUITest vẫn tự đăng ký route này)
+- `AppiumServiceBuilder` với `GeneralServerFlag.LOG_LEVEL`
+
+### Nguồn tham khảo
+- [Migrating Appium 3 → 4](https://appium.io/docs/en/latest/guides/migrating-3-to-4/)
+- [Appium 4.0.0 release notes](https://github.com/appium/appium/releases/tag/appium%404.0.0)
+- [Migrating Appium 2 → 3](https://appium.io/docs/en/3.0/guides/migrating-2-to-3/)
+- [java-client v10 → v11 migration guide](https://github.com/appium/java-client/blob/master/docs/v10-to-v11-migration-guide.md)
+- [appium-uiautomator2-driver](https://github.com/appium/appium-uiautomator2-driver) · [appium-xcuitest-driver](https://github.com/appium/appium-xcuitest-driver)
+
+---
+
+© Anh Tester – https://anhtester.com

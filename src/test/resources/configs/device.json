@@ -1,0 +1,51 @@
+{
+   "platforms": {
+      "android": {
+         "devices": {
+            "pixel10_book": {
+               "platformName": "Android",
+               "platformVersion": "17",
+               "automationName": "UiAutomator2",
+               "deviceName": "Pixel_10_Pro_XL",
+               "udid": "emulator-5554",
+               "appPackage": "com.anhtester.book",
+               "appActivity": ".MainActivity",
+               "noReset": true,
+               "fullReset": false,
+               "autoGrantPermissions": true,
+               "forceAppLaunch": true,
+               "hideKeyboard": true
+            },
+            "real_device_book": {
+               "platformName": "Android",
+               "platformVersion": "",
+               "automationName": "UiAutomator2",
+               "deviceName": "Android Real Device",
+               "udid": "<ADB_SERIAL>",
+               "app": "",
+               "appPackage": "com.anhtester.book",
+               "appActivity": ".MainActivity",
+               "noReset": true,
+               "fullReset": false,
+               "autoGrantPermissions": true,
+               "forceAppLaunch": true,
+               "hideKeyboard": true
+            }
+         }
+      },
+      "ios": {
+         "devices": {
+            "iphone_simulator": {
+               "platformName": "iOS",
+               "platformVersion": "26.1",
+               "automationName": "XCUITest",
+               "deviceName": "iPhone 17 Pro",
+               "udid": "",
+               "bundleId": "<BUNDLE_ID>",
+               "noReset": true,
+               "fullReset": false
+            }
+         }
+      }
+   }
+}
