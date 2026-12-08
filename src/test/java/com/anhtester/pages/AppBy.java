@@ -21,10 +21,14 @@ import java.util.Map;
  * testID="sign-in-email" trong React Native:
  *   Android -> resource-id="sign-in-email" (KHÔNG có tiền tố package)
  *              AppiumBy.id(...) tự thêm "com.anhtester.book:id/" nên không khớp
- *              => dùng UiSelector().resourceId("sign-in-email")
+ *              => dùng AppiumBy.androidPredicateString("resource-id == 'sign-in-email'")
  *   iOS     -> accessibilityIdentifier, XCUITest hiển thị ở thuộc tính "name"
  *              => dùng AppiumBy.accessibilityId("sign-in-email")
  * </pre>
+ * Không dùng UiSelector/UiScrollable (-android uiautomator): đã deprecated từ java-client 11
+ * vì Google đang gỡ chúng khỏi UiAutomator. Thay bằng:
+ * - androidPredicateString / androidClassChain (UiAutomator2 driver >= 10.2.0)
+ * - "mobile: scroll" để cuộn tới element (UiAutomator2 driver >= 10.3.0)
  */
 public final class AppBy {
 
@@ -38,7 +42,7 @@ public final class AppBy {
     */
    public static By testId(String id) {
       return new PlatformBy("testId: " + id,
-              uiSelector("resourceId(" + quote(id) + ")"),
+              androidPredicate("resource-id == " + quote(id)),
               AppiumBy.accessibilityId(id));
    }
 
@@ -46,10 +50,11 @@ public final class AppBy {
     * Element theo testID, tự cuộn tới nếu đang nằm ngoài màn hình.
     */
    public static By testIdScrollIntoView(String id) {
+      String androidSelector = "resource-id == " + quote(id);
       return new PlatformBy("testId (scroll): " + id,
-              AppiumBy.androidUIAutomator("new UiScrollable(new UiSelector().scrollable(true))"
-                      + ".scrollIntoView(new UiSelector().resourceId(" + quote(id) + "))"),
-              new IosScrollIntoViewBy(id));
+              new ScrollIntoViewBy(androidPredicate(androidSelector),
+                      Map.of("strategy", "-android predicate string", "selector", androidSelector)),
+              new ScrollIntoViewBy(AppiumBy.accessibilityId(id), Map.of("name", id)));
    }
 
    /**
@@ -57,8 +62,8 @@ public final class AppBy {
     */
    public static By testIdMatches(String regex) {
       return new PlatformBy("testId matches: " + regex,
-              uiSelector("resourceIdMatches(" + quote(regex) + ")"),
-              predicate("name MATCHES " + predicateValue(regex)));
+              androidPredicate("resource-id MATCHES " + quote(regex)),
+              predicate("name MATCHES " + quote(regex)));
    }
 
    /**
@@ -66,8 +71,8 @@ public final class AppBy {
     */
    public static By testIdMatchesAndLabelContains(String regex, String label) {
       return new PlatformBy("testId matches: " + regex + " & label contains: " + label,
-              uiSelector("resourceIdMatches(" + quote(regex) + ").descriptionContains(" + quote(label) + ")"),
-              predicate("name MATCHES " + predicateValue(regex) + " AND label CONTAINS " + predicateValue(label)));
+              androidPredicate("resource-id MATCHES " + quote(regex) + " AND content-desc CONTAINS " + quote(label)),
+              predicate("name MATCHES " + quote(regex) + " AND label CONTAINS " + quote(label)));
    }
 
    /**
@@ -75,20 +80,20 @@ public final class AppBy {
     */
    public static By text(String text) {
       return new PlatformBy("text: " + text,
-              uiSelector("text(" + quote(text) + ")"),
-              predicate("label == " + predicateValue(text)));
+              androidPredicate("text == " + quote(text)),
+              predicate("label == " + quote(text)));
    }
 
    public static By textContains(String text) {
       return new PlatformBy("text contains: " + text,
-              uiSelector("textContains(" + quote(text) + ")"),
-              predicate("label CONTAINS " + predicateValue(text)));
+              androidPredicate("text CONTAINS " + quote(text)),
+              predicate("label CONTAINS " + quote(text)));
    }
 
    public static By textStartsWith(String text) {
       return new PlatformBy("text starts with: " + text,
-              uiSelector("textStartsWith(" + quote(text) + ")"),
-              predicate("label BEGINSWITH " + predicateValue(text)));
+              androidPredicate("text BEGINSWITH " + quote(text)),
+              predicate("label BEGINSWITH " + quote(text)));
    }
 
    /**
@@ -96,8 +101,8 @@ public final class AppBy {
     */
    public static By accessibilityLabel(String label) {
       return new PlatformBy("accessibility label: " + label,
-              uiSelector("description(" + quote(label) + ")"),
-              predicate("label == " + predicateValue(label)));
+              androidPredicate("content-desc == " + quote(label)),
+              predicate("label == " + quote(label)));
    }
 
    /**
@@ -105,7 +110,7 @@ public final class AppBy {
     */
    public static By firstTextField() {
       return new PlatformBy("first text field",
-              uiSelector("className(\"android.widget.EditText\").instance(0)"),
+              AppiumBy.androidClassChain("**/android.widget.EditText[1]"),
               AppiumBy.iOSClassChain("**/XCUIElementTypeTextField[1]"));
    }
 
@@ -118,8 +123,8 @@ public final class AppBy {
 
    // ===================== Helpers =====================
 
-   private static By uiSelector(String selectorChain) {
-      return AppiumBy.androidUIAutomator("new UiSelector()." + selectorChain);
+   private static By androidPredicate(String predicate) {
+      return AppiumBy.androidPredicateString(predicate);
    }
 
    private static By predicate(String predicate) {
@@ -127,16 +132,9 @@ public final class AppBy {
    }
 
    /**
-    * Chuỗi trong UiSelector (Java string literal).
+    * Chuỗi trong predicate (NSPredicate trên iOS, predicate string của UiAutomator2 trên Android), đặt trong nháy đơn.
     */
    private static String quote(String value) {
-      return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
-   }
-
-   /**
-    * Chuỗi trong NSPredicate (đặt trong nháy đơn).
-    */
-   private static String predicateValue(String value) {
       return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'";
    }
 
@@ -171,34 +169,37 @@ public final class AppBy {
    }
 
    /**
-    * iOS: XCUITest vẫn trả về element nằm ngoài màn hình nhưng không bấm được.
-    * Nếu element chưa hiển thị thì gọi "mobile: scroll" tới accessibility id đó rồi tìm lại.
+    * Tìm element, nếu chưa có / chưa hiển thị thì gọi "mobile: scroll" rồi tìm lại.
+    * - Android: UiAutomator chỉ thấy element trên màn hình -> "mobile: scroll" với strategy + selector
+    *   (thay cho UiScrollable.scrollIntoView đã deprecated).
+    * - iOS: XCUITest vẫn trả về element ngoài màn hình nhưng không bấm được -> "mobile: scroll" theo name.
     */
-   private static final class IosScrollIntoViewBy extends By {
-      private final String id;
+   private static final class ScrollIntoViewBy extends By {
+      private final By target;
+      private final Map<String, Object> scrollArgs;
 
-      private IosScrollIntoViewBy(String id) {
-         this.id = id;
+      private ScrollIntoViewBy(By target, Map<String, Object> scrollArgs) {
+         this.target = target;
+         this.scrollArgs = scrollArgs;
       }
 
       @Override
       public List<WebElement> findElements(SearchContext context) {
-         By byId = AppiumBy.accessibilityId(id);
-         List<WebElement> elements = byId.findElements(context);
+         List<WebElement> elements = target.findElements(context);
          if (!elements.isEmpty() && elements.get(0).isDisplayed()) {
             return elements;
          }
          try {
-            ((JavascriptExecutor) DriverManager.getDriver()).executeScript("mobile: scroll", Map.of("name", id));
+            ((JavascriptExecutor) DriverManager.getDriver()).executeScript("mobile: scroll", scrollArgs);
          } catch (Exception e) {
-            LogUtils.info("[AppBy] mobile: scroll tới '" + id + "' không thành công: " + e.getMessage());
+            LogUtils.info("[AppBy] mobile: scroll " + scrollArgs + " không thành công: " + e.getMessage());
          }
-         return byId.findElements(context);
+         return target.findElements(context);
       }
 
       @Override
       public String toString() {
-         return "IosScrollIntoView(" + id + ")";
+         return "ScrollIntoView(" + target + ")";
       }
    }
 }

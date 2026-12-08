@@ -21,7 +21,7 @@ import java.util.Map;
  * <p>
  * Locator dùng {@link AppBy} để chạy được cả Android và iOS:
  * - testId("sign-in-email"): Android tìm theo resource-id chính xác, iOS tìm theo accessibility id
- * - text(...), textStartsWith(...): Android dùng UiSelector, iOS dùng NSPredicate trên label
+ * - text(...), textStartsWith(...): Android dùng predicate string (UiAutomator2), iOS dùng NSPredicate trên label
  */
 public class BasePage {
 

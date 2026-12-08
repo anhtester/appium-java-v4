@@ -9,7 +9,7 @@ import org.testng.Assert;
 
 /**
  * Màn hình Register (Sign up).
- * Form dài hơn màn hình nên các element phía dưới dùng testIdScrollIntoView(...) để tự cuộn tới (Android: UiScrollable, iOS: mobile: scroll).
+ * Form dài hơn màn hình nên các element phía dưới dùng testIdScrollIntoView(...) để tự cuộn tới (cả Android và iOS dùng "mobile: scroll").
  */
 public class RegisterPage extends BasePage {
 
