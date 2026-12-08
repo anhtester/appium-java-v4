@@ -15,8 +15,16 @@ import io.appium.java_client.service.local.AppiumServiceBuilder;
 import io.appium.java_client.service.local.flags.GeneralServerFlag;
 import io.qameta.allure.Step;
 import org.openqa.selenium.MutableCapabilities;
-import org.testng.annotations.*;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.AfterTest;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.BeforeTest;
+import org.testng.annotations.Listeners;
+import org.testng.annotations.Optional;
+import org.testng.annotations.Parameters;
 
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
 import java.util.Map;
@@ -36,6 +44,8 @@ public class BaseTest {
    // của các class test (cùng kế thừa BaseTest) trong một thẻ <test>
    private static final Map<String, AppiumDriverLocalService> SERVICES = new ConcurrentHashMap<>();
 
+   // Service được giữ trong SERVICES và dừng ở @AfterTest, không đóng trong method này
+   @SuppressWarnings("resource")
    @BeforeTest(alwaysRun = true)
    @Parameters({"host", "port"})
    public void startAppiumServer(@Optional("127.0.0.1") String host, @Optional("4723") String port) {
@@ -80,6 +90,8 @@ public class BaseTest {
    @BeforeMethod(alwaysRun = true)
    @Parameters({"platformName", "deviceName", "udid", "host", "port", "wdaLocalPort", "systemPort"})
    public void setUpDriver(String platformName, String deviceName, @Optional String udid, @Optional("127.0.0.1") String host, @Optional("4723") String port, @Optional String wdaLocalPort, @Optional String systemPort) {
+      // Bắt đầu gom log mới cho test case này (đính kèm vào Allure ở AllureListener)
+      LogUtils.clearTestLog();
       AppiumDriver driver;
 
       try {
@@ -124,7 +136,7 @@ public class BaseTest {
                options.setSystemPort(Integer.parseInt(systemPort));
             }
 
-            driver = new AndroidDriver(new URL("http://" + host + ":" + port), options);
+            driver = new AndroidDriver(serverUrl(host, port), options);
             LogUtils.info("Khởi tạo AndroidDriver cho thread: " + Thread.currentThread().getId() + " trên thiết bị: " + deviceName);
 
          } else if (platformName.equalsIgnoreCase("iOS")) {
@@ -160,7 +172,7 @@ public class BaseTest {
                options.setWdaLocalPort(Integer.parseInt(wdaLocalPort));
             }
 
-            driver = new IOSDriver(new URL("http://" + host + ":" + port), options);
+            driver = new IOSDriver(serverUrl(host, port), options);
             LogUtils.info("Khởi tạo IOSDriver cho thread: " + Thread.currentThread().getId() + " trên thiết bị: " + deviceName);
 
          } else {
@@ -184,6 +196,7 @@ public class BaseTest {
       }
    }
 
+   @SuppressWarnings("resource") // service.stop() giải phóng tài nguyên của AppiumDriverLocalService
    @AfterTest(alwaysRun = true)
    @Parameters({"port"})
    @Step("Stop Appium server")
@@ -193,6 +206,10 @@ public class BaseTest {
          service.stop();
          LogUtils.info("##### Appium server stopped on port " + port);
       }
+   }
+
+   private static URL serverUrl(String host, String port) throws MalformedURLException {
+      return URI.create("http://" + host + ":" + port).toURL();
    }
 
    private static String json(String platformName, String deviceName, String key) {

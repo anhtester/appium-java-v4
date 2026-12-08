@@ -21,7 +21,9 @@ App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulat
 | Java | JDK 17+ |
 | Node.js | `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0` |
 | Maven | Dùng **Maven Wrapper** có sẵn trong repo (`mvnw` / `mvnw.cmd`), không cần cài Maven |
-| TestNG / Allure / Log4j2 | 7.12.0 / 2.35.4 / 2.26.0 |
+| TestNG / Log4j2 | 7.12.0 / 2.26.0 |
+| Allure (thư viện `allure-testng`) | **2.35.6** |
+| Allure Report | **2.46.2**, plugin `allure-maven` 2.18.0 tự tải, **không cần cài vào máy** |
 
 ---
 
@@ -70,6 +72,7 @@ adb devices   # thấy emulator-5554  device
 ## 3. Chạy test
 
 Test tự khởi động Appium server LOCAL (cấu hình `APPIUM_DRIVER_LOCAL_SERVICE = true` trong `config.properties`), không cần bật Appium bằng tay.
+Trước khi start, process nào đang **LISTEN trên port đó** (mặc định `4723`) sẽ bị kill để giải phóng port, nên đừng để Appium khác chạy cùng port khi chạy test.
 
 ```powershell
 # Chạy toàn bộ: Register -> Login -> Book
@@ -83,13 +86,30 @@ Test tự khởi động Appium server LOCAL (cấu hình `APPIUM_DRIVER_LOCAL_S
 
 macOS / Linux / Git Bash dùng `./mvnw` thay cho `.\mvnw.cmd`.
 
-### Xem Allure report
+### Xem Allure report (không cần cài Allure)
+
+Plugin `allure-maven` trong `pom.xml` tự tải Allure Report 2.46.2 từ Maven Central về thư mục `.allure/` của project ở lần chạy đầu (cần mạng lần đầu, đã gitignore).
 
 ```powershell
-allure serve target/allure-results
+# Tạo report tạm và tự mở trình duyệt
+.\mvnw.cmd allure:serve
+
+# Hoặc xuất report HTML ra exports/reports/AllureReport
+.\mvnw.cmd allure:report
 ```
 
-Ảnh chụp màn hình và video lưu tại `exports/screenshots` và `exports/videos`.
+> Report HTML phải mở qua web server (`allure:serve`), mở trực tiếp file `index.html` bằng trình duyệt sẽ không tải được dữ liệu.
+
+Mỗi test case trong report có:
+
+| Đính kèm | Khi nào |
+|---|---|
+| Các bước (`@Step`) và stack trace lỗi | Luôn có |
+| `Log`: log của test case (từ `LogUtils`) | Mọi trạng thái |
+| Ảnh chụp màn hình cuối (`_Passed_Screenshot` / `_Failed_Screenshot`) | Pass, fail, broken |
+| Video quay màn hình (`_Video`) | Fail, broken (khi `RECORD_VIDEO = true`) |
+
+Ngoài report, ảnh chụp màn hình và video của mọi test vẫn lưu tại `exports/screenshots` và `exports/videos`.
 
 ---
 
@@ -110,7 +130,7 @@ appium-java-v4
     └── test
         ├── java/com/anhtester
         │   ├── common/BaseTest.java    # Start Appium server (@BeforeTest), tạo session (@BeforeMethod)
-        │   ├── listeners/              # TestListener, AllureListener
+        │   ├── listeners/              # TestListener (log, quay video, ảnh), AllureListener (đính kèm ảnh/video/log vào report)
         │   ├── pages/                  # Page Object: Base, Dashboard, SignIn, Register, Book + AppBy (locator đa nền tảng)
         │   ├── testcases/              # RegisterTest, LoginTest, BookTest
         │   └── utils/AccountManager.java  # Lưu/đọc tài khoản test vào account.properties
@@ -208,7 +228,7 @@ App viết bằng React Native, mỗi element có `testID`. Cùng một `testID`
 |---|---|---|
 | `testID="sign-in-email"` trở thành | `resource-id="sign-in-email"` (**không có** tiền tố package) | `accessibilityIdentifier`, hiện ở thuộc tính `name` |
 | `AppiumBy.id("sign-in-email")` | ❌ tự thêm `com.anhtester.book:id/` nên không khớp | ✅ (id = accessibility id) |
-| Cách dùng trong project | `UiSelector().resourceId("sign-in-email")` | `AppiumBy.accessibilityId("sign-in-email")` |
+| Cách dùng trong project | `AppiumBy.androidPredicateString("resource-id == 'sign-in-email'")` | `AppiumBy.accessibilityId("sign-in-email")` |
 
 Class `pages/AppBy.java` gói việc chọn locator theo platform **tại thời điểm tìm element**, nên Page Object chỉ khai báo một lần:
 
@@ -218,16 +238,20 @@ private final By emailField = testId("sign-in-email");   // chạy cả Android 
 
 | Hàm trong `AppBy` | Android | iOS |
 |---|---|---|
-| `testId(id)` | `UiSelector().resourceId(id)` | `accessibilityId(id)` |
-| `testIdScrollIntoView(id)` | `UiScrollable(...).scrollIntoView(resourceId(id))` | tìm theo accessibility id, chưa hiển thị thì gọi `mobile: scroll` |
-| `testIdMatches(regex)` | `resourceIdMatches(regex)` | predicate `name MATCHES 'regex'` |
-| `text(t)` / `textStartsWith(t)` / `textContains(t)` | `UiSelector().text(...)`... | predicate `label == / BEGINSWITH / CONTAINS` |
-| `accessibilityLabel(l)` | `UiSelector().description(l)` | predicate `label == 'l'` |
-| `firstTextField()` | `className("android.widget.EditText").instance(0)` | class chain `**/XCUIElementTypeTextField[1]` |
+| `testId(id)` | predicate `resource-id == 'id'` | `accessibilityId(id)` |
+| `testIdScrollIntoView(id)` | tìm theo predicate, chưa thấy thì gọi `mobile: scroll` (strategy `-android predicate string`) | tìm theo accessibility id, chưa hiển thị thì gọi `mobile: scroll` |
+| `testIdMatches(regex)` | predicate `resource-id MATCHES 'regex'` | predicate `name MATCHES 'regex'` |
+| `text(t)` / `textStartsWith(t)` / `textContains(t)` | predicate `text == / BEGINSWITH / CONTAINS` | predicate `label == / BEGINSWITH / CONTAINS` |
+| `accessibilityLabel(l)` | predicate `content-desc == 'l'` | predicate `label == 'l'` |
+| `firstTextField()` | class chain `**/android.widget.EditText[1]` | class chain `**/XCUIElementTypeTextField[1]` |
+
+> **Không dùng `AppiumBy.androidUIAutomator` (UiSelector / UiScrollable).** Từ java-client 11 hàm này bị deprecated vì Google đang gỡ
+> `UiSelector`/`UiScrollable` khỏi UiAutomator. Thay bằng `androidPredicateString` / `androidClassChain` (UiAutomator2 driver ≥ 10.2.0)
+> và `mobile: scroll` để cuộn (driver ≥ 10.3.0). Đây đều là hàm chuẩn của java-client và lệnh chuẩn của driver.
 
 Khác biệt khác giữa hai nền tảng đã xử lý trong code:
 - **Bàn phím:** Android dùng capability `hideKeyboard: true`. iOS không có capability này, nên `BasePage.setText()` gọi `mobile: hideKeyboard` sau mỗi lần nhập.
-- **Element ngoài màn hình:** XCUITest vẫn trả về element nằm ngoài màn hình nhưng không bấm được, nên `testIdScrollIntoView` cuộn tới trước.
+- **Element ngoài màn hình:** UiAutomator2 chỉ thấy element đang hiện trên màn hình, còn XCUITest vẫn trả về element nằm ngoài màn hình nhưng không bấm được. Cả hai trường hợp `testIdScrollIntoView` đều gọi `mobile: scroll` cuộn tới trước.
 - **Lưu ý iOS:** nếu phần tử cha có `accessible={true}`, iOS gộp cả khối thành một phần tử và testID của phần tử con không tìm được nữa.
 
 ### Chạy trên iOS Simulator (cần macOS + Xcode)
@@ -271,6 +295,8 @@ Khác biệt khác giữa hai nền tảng đã xử lý trong code:
 | Bỏ phần Flutter (`appium_flutterfinder_java`, BaseTestFlutterPlatform) | Driver Flutter chưa hỗ trợ Appium 4 |
 | Appium server start 1 lần mỗi `<test>` thay vì mỗi test method | Chạy nhanh hơn |
 | `TouchAction` | Không dùng (đã bị xoá ở java-client 11). Gesture dùng W3C Actions (`PointerInput`, `Sequence`) trong `MobileUI` |
+| `AppiumBy.androidUIAutomator` (UiSelector/UiScrollable) → `androidPredicateString` / `androidClassChain` + `mobile: scroll` | `androidUIAutomator` deprecated ở java-client 11 |
+| Allure Report chạy qua plugin `allure-maven` (`mvnw allure:serve`) | Không cần cài Allure vào máy |
 
 ### Những thứ vẫn chạy bình thường trên Appium 4
 - W3C Actions (swipe/tap/zoom trong `MobileUI`), `mobile: scrollGesture`

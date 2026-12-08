@@ -4,7 +4,6 @@ import com.anhtester.drivers.DriverManager;
 import com.anhtester.utils.LogUtils;
 import io.appium.java_client.AppiumBy;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.WebElement;
 
@@ -190,7 +189,7 @@ public final class AppBy {
             return elements;
          }
          try {
-            ((JavascriptExecutor) DriverManager.getDriver()).executeScript("mobile: scroll", scrollArgs);
+            DriverManager.getDriver().executeScript("mobile: scroll", scrollArgs);
          } catch (Exception e) {
             LogUtils.info("[AppBy] mobile: scroll " + scrollArgs + " không thành công: " + e.getMessage());
          }

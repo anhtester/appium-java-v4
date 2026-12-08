@@ -2,12 +2,10 @@ package com.anhtester.utils;
 
 import com.anhtester.helpers.SystemHelpers;
 
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -52,7 +50,7 @@ public final class AccountManager {
       Path path = filePath();
       try {
          Files.createDirectories(path.getParent());
-         try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(path.toFile()), StandardCharsets.UTF_8)) {
+         try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
             properties.store(writer, "Tài khoản test tạo tự động bởi RegisterTest - không cần sửa tay");
          }
          LogUtils.info("Đã lưu tài khoản test vào " + ACCOUNT_FILE + ": " + account.email());
@@ -80,7 +78,7 @@ public final class AccountManager {
          return null;
       }
       Properties properties = new Properties();
-      try (InputStreamReader reader = new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8)) {
+      try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
          properties.load(reader);
       } catch (IOException e) {
          throw new RuntimeException("Không thể đọc file " + ACCOUNT_FILE, e);

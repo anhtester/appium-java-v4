@@ -5,7 +5,6 @@ import com.anhtester.keywords.MobileUI;
 import com.anhtester.utils.LogUtils;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -58,13 +57,16 @@ public class BasePage {
    // ===== Common actions / verifications =====
 
    protected boolean isDisplayed(By locator, int timeoutSeconds) {
+      boolean displayed;
       try {
          new WebDriverWait(DriverManager.getDriver(), Duration.ofSeconds(timeoutSeconds))
                  .until(ExpectedConditions.visibilityOfElementLocated(locator));
-         return true;
+         displayed = true;
       } catch (TimeoutException e) {
-         return false;
+         displayed = false;
       }
+      LogUtils.info("Kiểm tra hiển thị " + locator + " (chờ tối đa " + timeoutSeconds + "s): " + displayed);
+      return displayed;
    }
 
    protected void verifyDisplayed(By locator, String message) {
@@ -73,7 +75,9 @@ public class BasePage {
 
    protected String getText(By locator) {
       WebElement element = MobileUI.waitForElementVisible(locator, DEFAULT_TIMEOUT);
-      return element.getText();
+      String text = element.getText();
+      LogUtils.info("Text của " + locator + ": '" + text + "'");
+      return text;
    }
 
    protected void click(By locator) {
@@ -94,7 +98,7 @@ public class BasePage {
          return;
       }
       try {
-         ((JavascriptExecutor) DriverManager.getDriver()).executeScript("mobile: hideKeyboard",
+         DriverManager.getDriver().executeScript("mobile: hideKeyboard",
                  Map.of("keys", List.of("Done", "done", "Return", "return")));
       } catch (Exception e) {
          LogUtils.info("Không đóng được bàn phím iOS (có thể đã đóng): " + e.getMessage());

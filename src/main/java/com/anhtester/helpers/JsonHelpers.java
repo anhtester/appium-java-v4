@@ -5,407 +5,119 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import java.io.*;
+import java.io.File;
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
-public class JsonHelpers {
+/**
+ * Đọc / ghi file JSON (test data). Hàm không có hậu tố _FilePath dùng file mặc định ConfigData.JSON_DATA_FILE_PATH.
+ */
+public final class JsonHelpers {
+
+    // ObjectMapper và Gson đều thread-safe, dùng chung một instance
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Gson GSON = new Gson();
+
+    private JsonHelpers() {
+    }
+
+    // ===================== Đọc giá trị =====================
 
     // Get value from JSON file with multiple keys
     public static String getValueJsonObject(String... keys) {
-        String value = null;
-        ObjectMapper objectMapper = new ObjectMapper();
-
-        try {
-            JsonNode node = objectMapper.readTree(new File(ConfigData.JSON_DATA_FILE_PATH));
-
-            for (String key : keys) {
-                node = node.path(key);
-            }
-
-            value = node.asText();
-            System.out.println("Value: " + value);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        return value;
+        return getValueJsonObject_FilePath(ConfigData.JSON_DATA_FILE_PATH, keys);
     }
 
     // Get value from JSON file in new file path with multiple keys
     public static String getValueJsonObject_FilePath(String filePath, String... keys) {
-        String value = null;
-        ObjectMapper objectMapper = new ObjectMapper();
-
         try {
-            JsonNode node = objectMapper.readTree(new File(filePath));
-
-            for (String key : keys) {
-                node = node.path(key);
-            }
-
-            value = node.asText();
+            String value = path(OBJECT_MAPPER.readTree(new File(filePath)), keys).asText();
             System.out.println("Value: " + value);
-
+            return value;
         } catch (IOException e) {
             e.printStackTrace();
+            return null;
         }
-
-        return value;
     }
 
     // Get value from JSON array
     public static String getValueJsonArray(int itemIndex, String... keys) {
-        String value = null;
-        ObjectMapper objectMapper = new ObjectMapper();
-
-        try {
-            JsonNode rootNode = objectMapper.readTree(new File(ConfigData.JSON_DATA_FILE_PATH));
-
-            // Lấy item tại index từ mảng gốc
-            JsonNode itemNode = rootNode.get(itemIndex);
-            if (itemNode == null || !itemNode.isObject()) {
-                throw new IllegalArgumentException("Item index không hợp lệ hoặc không phải object.");
-            }
-
-            JsonNode current = itemNode;
-            for (String key : keys) {
-                current = current.path(key);
-            }
-
-            value = current.asText();
-            System.out.println("Value: " + value);
-
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-
-        return value;
+        return getValueJsonArray_FilePath(ConfigData.JSON_DATA_FILE_PATH, itemIndex, keys);
     }
 
     // Get value from JSON array in new file path
     public static String getValueJsonArray_FilePath(String filePath, int itemIndex, String... keys) {
-        String value = null;
-        ObjectMapper objectMapper = new ObjectMapper();
-
         try {
-            JsonNode rootNode = objectMapper.readTree(new File(filePath));
-
             // Lấy item tại index từ mảng gốc
-            JsonNode itemNode = rootNode.get(itemIndex);
+            JsonNode itemNode = OBJECT_MAPPER.readTree(new File(filePath)).get(itemIndex);
             if (itemNode == null || !itemNode.isObject()) {
                 throw new IllegalArgumentException("Item index không hợp lệ hoặc không phải object.");
             }
-
-            JsonNode current = itemNode;
-            for (String key : keys) {
-                current = current.path(key);
-            }
-
-            value = current.asText();
+            String value = path(itemNode, keys).asText();
             System.out.println("Value: " + value);
-
+            return value;
         } catch (IOException e) {
             e.printStackTrace();
+            return null;
         }
-
-        return value;
     }
 
+    // ===================== Cập nhật JSON object =====================
+
     public static void updateValueJsonObject(String keyName, Number value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(ConfigData.JSON_DATA_FILE_PATH));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            //Update value if exist key
-            jsonObject.addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(ConfigData.JSON_DATA_FILE_PATH);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        updateValueJsonObject_FilePath(ConfigData.JSON_DATA_FILE_PATH, keyName, value);
     }
 
     public static void updateValueJsonObject(String keyName, String value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(ConfigData.JSON_DATA_FILE_PATH));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            if (jsonObject.has(keyName)) {
-                System.out.println("🔁 Update key: '" + keyName + "'");
-            } else {
-                System.out.println("➕ Add new key: '" + keyName + "'");
-            }
-
-            //Update value if exist key
-            jsonObject.addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(ConfigData.JSON_DATA_FILE_PATH);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        JsonObject jsonObject = readJsonObject(ConfigData.JSON_DATA_FILE_PATH);
+        System.out.println(jsonObject.has(keyName) ? "🔁 Update key: '" + keyName + "'" : "➕ Add new key: '" + keyName + "'");
+        jsonObject.addProperty(keyName, value);
+        writeJson(ConfigData.JSON_DATA_FILE_PATH, jsonObject);
     }
 
     public static void updateValueJsonObject(String parentKey, String keyName, Number value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(ConfigData.JSON_DATA_FILE_PATH));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo parentKey tồn tại
-            if (!jsonObject.has(parentKey) || !jsonObject.get(parentKey).isJsonObject()) {
-                jsonObject.add(parentKey, new JsonObject());
-            }
-
-            //Update value if exist key
-            jsonObject.getAsJsonObject(parentKey).addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(ConfigData.JSON_DATA_FILE_PATH);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        updateValueJsonObject_FilePath(ConfigData.JSON_DATA_FILE_PATH, parentKey, keyName, value);
     }
 
     public static void updateValueJsonObject(String parentKey, String keyName, String value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(ConfigData.JSON_DATA_FILE_PATH));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo parentKey tồn tại
-            if (!jsonObject.has(parentKey) || !jsonObject.get(parentKey).isJsonObject()) {
-                jsonObject.add(parentKey, new JsonObject());
-            }
-
-            // Gán keyName vào object con
-            jsonObject.getAsJsonObject(parentKey).addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(ConfigData.JSON_DATA_FILE_PATH);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        updateValueJsonObject_FilePath(ConfigData.JSON_DATA_FILE_PATH, parentKey, keyName, value);
     }
 
     public static void updateValueJsonObject_FilePath(String filePath, String keyName, String value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(filePath));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo keyName tồn tại
-            if (!jsonObject.has(keyName) || !jsonObject.get(keyName).isJsonObject()) {
-                jsonObject.add(keyName, new JsonObject());
-            }
-
-            //Update value if exist key
-            jsonObject.addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to new file
-            File jsonFile = new File(filePath);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-
-            //Close reader
-            reader.close();
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        JsonObject jsonObject = readJsonObject(filePath);
+        jsonObject.addProperty(keyName, value);
+        writeJson(filePath, jsonObject);
     }
 
     public static void updateValueJsonObject_FilePath(String filePath, String keyName, Number value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(filePath));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo parentKey tồn tại
-            if (!jsonObject.has(keyName) || !jsonObject.get(keyName).isJsonObject()) {
-                jsonObject.add(keyName, new JsonObject());
-            }
-
-            //Update value if exist key
-            jsonObject.addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to new file
-            File jsonFile = new File(filePath);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-
-            //Close reader
-            reader.close();
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        JsonObject jsonObject = readJsonObject(filePath);
+        jsonObject.addProperty(keyName, value);
+        writeJson(filePath, jsonObject);
     }
 
     public static void updateValueJsonObject_FilePath(String filePath, String parentKey, String keyName, String value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(filePath));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo parentKey tồn tại
-            if (!jsonObject.has(parentKey) || !jsonObject.get(parentKey).isJsonObject()) {
-                jsonObject.add(parentKey, new JsonObject());
-            }
-
-            //Update value if exist key
-            jsonObject.getAsJsonObject(parentKey).addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(filePath);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        JsonObject jsonObject = readJsonObject(filePath);
+        childObject(jsonObject, parentKey).addProperty(keyName, value);
+        writeJson(filePath, jsonObject);
     }
 
     public static void updateValueJsonObject_FilePath(String filePath, String parentKey, String keyName, Number value) {
-        Reader reader;
-        try {
-            reader = Files.newBufferedReader(Paths.get(filePath));
-
-            Gson gson = new Gson();
-            //Convert Json file to Json Object
-            JsonObject jsonObject = gson.fromJson(reader, JsonObject.class);
-            System.out.println("Original JSON: " + jsonObject);
-
-            // Đảm bảo parentKey tồn tại
-            if (!jsonObject.has(parentKey) || !jsonObject.get(parentKey).isJsonObject()) {
-                jsonObject.add(parentKey, new JsonObject());
-            }
-
-            //Update value if exist key
-            jsonObject.getAsJsonObject(parentKey).addProperty(keyName, value);
-
-            System.out.println("Modified JSON: " + jsonObject);
-
-            //Store new Json data to file
-            File jsonFile = new File(filePath);
-            OutputStream outputStream = new FileOutputStream(jsonFile);
-            outputStream.write(gson.toJson(jsonObject).getBytes());
-            outputStream.flush();
-            reader.close();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        JsonObject jsonObject = readJsonObject(filePath);
+        childObject(jsonObject, parentKey).addProperty(keyName, value);
+        writeJson(filePath, jsonObject);
     }
 
+    // ===================== Cập nhật JSON array =====================
+
     public static void updateValueJsonArray(String value, int index, String... keys) {
-        if (keys == null || keys.length == 0) {
-            throw new IllegalArgumentException("Phải cung cấp ít nhất một Key");
-        }
-
-        try (Reader reader = Files.newBufferedReader(Paths.get(ConfigData.JSON_DATA_FILE_PATH))) {
-            Gson gson = new Gson();
-            JsonArray jsonArray = gson.fromJson(reader, JsonArray.class);
-
-            // Kiểm tra index hợp lệ
-            if (index < 0 || index >= jsonArray.size()) {
-                throw new IndexOutOfBoundsException("Tham số index nằm ngoài giới hạn.");
-            }
-
-            JsonObject current = jsonArray.get(index).getAsJsonObject();
-
-            // Duyệt từ key[0] đến key[n-2], tạo JsonObject nếu chưa có
-            for (int i = 0; i < keys.length - 1; i++) {
-                String key = keys[i];
-                if (!current.has(key) || !current.get(key).isJsonObject()) {
-                    current.add(key, new JsonObject());
-                }
-                current = current.getAsJsonObject(key);
-            }
-
-            // Gán giá trị cho key cuối
-            current.addProperty(keys[keys.length - 1], value);
-
-            // Ghi lại file
-            try (OutputStream outputStream = new FileOutputStream(ConfigData.JSON_DATA_FILE_PATH)) {
-                outputStream.write(gson.toJson(jsonArray).getBytes());
-                outputStream.flush();
-            }
-
-            System.out.println("✅ Updated index " + index + ": " + String.join(" → ", keys) + " = " + value);
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        updateValueJsonArray_FilePath(ConfigData.JSON_DATA_FILE_PATH, value, index, keys);
     }
 
     public static void updateValueJsonArray_FilePath(String filePath, String value, int index, String... keys) {
@@ -413,40 +125,64 @@ public class JsonHelpers {
             throw new IllegalArgumentException("Phải cung cấp ít nhất một Key");
         }
 
-        try (Reader reader = Files.newBufferedReader(Paths.get(filePath))) {
-            Gson gson = new Gson();
-            JsonArray jsonArray = gson.fromJson(reader, JsonArray.class);
+        JsonArray jsonArray;
+        try (Reader reader = Files.newBufferedReader(Paths.get(filePath), StandardCharsets.UTF_8)) {
+            jsonArray = GSON.fromJson(reader, JsonArray.class);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
-            // Kiểm tra index hợp lệ
-            if (index < 0 || index >= jsonArray.size()) {
-                throw new IndexOutOfBoundsException("Tham số index nằm ngoài giới hạn.");
-            }
+        if (index < 0 || index >= jsonArray.size()) {
+            throw new IndexOutOfBoundsException("Tham số index nằm ngoài giới hạn.");
+        }
 
-            JsonObject current = jsonArray.get(index).getAsJsonObject();
+        // Duyệt từ key[0] đến key[n-2], tạo JsonObject nếu chưa có, rồi gán giá trị cho key cuối
+        JsonObject current = jsonArray.get(index).getAsJsonObject();
+        for (int i = 0; i < keys.length - 1; i++) {
+            current = childObject(current, keys[i]);
+        }
+        current.addProperty(keys[keys.length - 1], value);
 
-            // Duyệt từ key[0] đến key[n-2], tạo JsonObject nếu chưa có
-            for (int i = 0; i < keys.length - 1; i++) {
-                String key = keys[i];
-                if (!current.has(key) || !current.get(key).isJsonObject()) {
-                    current.add(key, new JsonObject());
-                }
-                current = current.getAsJsonObject(key);
-            }
+        writeJson(filePath, jsonArray);
+        System.out.println("✅ Updated index " + index + ": " + String.join(" → ", keys) + " = " + value);
+    }
 
-            // Gán giá trị cho key cuối
-            current.addProperty(keys[keys.length - 1], value);
+    // ===================== Helpers =====================
 
-            // Ghi lại file
-            try (OutputStream outputStream = new FileOutputStream(filePath)) {
-                outputStream.write(gson.toJson(jsonArray).getBytes());
-                outputStream.flush();
-            }
+    private static JsonNode path(JsonNode node, String... keys) {
+        for (String key : keys) {
+            node = node.path(key);
+        }
+        return node;
+    }
 
-            System.out.println("✅ Updated index " + index + ": " + String.join(" → ", keys) + " = " + value);
+    /**
+     * Trả về object con theo key, tạo mới nếu chưa có hoặc không phải object.
+     */
+    private static JsonObject childObject(JsonObject parent, String key) {
+        if (!parent.has(key) || !parent.get(key).isJsonObject()) {
+            parent.add(key, new JsonObject());
+        }
+        return parent.getAsJsonObject(key);
+    }
 
+    private static JsonObject readJsonObject(String filePath) {
+        try (Reader reader = Files.newBufferedReader(Paths.get(filePath), StandardCharsets.UTF_8)) {
+            JsonObject jsonObject = GSON.fromJson(reader, JsonObject.class);
+            System.out.println("Original JSON: " + jsonObject);
+            return jsonObject;
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
 
+    private static void writeJson(String filePath, JsonElement json) {
+        String content = GSON.toJson(json);
+        System.out.println("Modified JSON: " + content);
+        try {
+            Files.writeString(Path.of(filePath), content, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

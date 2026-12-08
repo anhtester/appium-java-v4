@@ -17,7 +17,10 @@
        <log4j.version>2.26.0</log4j.version>
        <slf4j.version>2.0.17</slf4j.version>
        <jackson.version>2.22.2</jackson.version>
-       <allure.version>2.35.4</allure.version>
+       <!-- Allure 2.x: thư viện Java (allure-testng) + Allure Report commandline (plugin allure-maven tự tải, không cần cài) -->
+       <allure.version>2.35.6</allure.version>
+       <allure.report.version>2.46.2</allure.report.version>
+       <allure-maven.version>2.18.0</allure-maven.version>
        <aspectj.version>1.9.25.1</aspectj.version>
    </properties>
 
@@ -167,6 +170,25 @@
             </plugin>
          </plugins>
       </pluginManagement>
+
+      <plugins>
+         <!--
+            Allure Report không cần cài vào máy: lần chạy đầu plugin tự tải Allure commandline
+            (bản allure.report.version) từ Maven Central về thư mục .allure/ của project.
+            .\mvnw.cmd allure:serve   -> tạo report tạm và mở trình duyệt
+            .\mvnw.cmd allure:report  -> xuất report HTML ra exports/reports/AllureReport
+         -->
+         <plugin>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-maven</artifactId>
+            <version>${allure-maven.version}</version>
+            <configuration>
+               <reportVersion>${allure.report.version}</reportVersion>
+               <resultsDirectory>allure-results</resultsDirectory>
+               <reportDirectory>${project.basedir}/exports/reports/AllureReport</reportDirectory>
+            </configuration>
+         </plugin>
+      </plugins>
    </build>
 
 </project>

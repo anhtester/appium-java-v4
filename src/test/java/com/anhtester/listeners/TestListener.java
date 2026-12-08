@@ -1,40 +1,39 @@
 package com.anhtester.listeners;
 
 import com.anhtester.constants.ConfigData;
-import com.anhtester.drivers.DriverManager;
 import com.anhtester.helpers.CaptureHelpers;
-import com.anhtester.helpers.SystemHelpers;
-import com.anhtester.keywords.MobileUI;
-import com.anhtester.reports.AllureManager;
-import com.anhtester.utils.DateUtils;
 import com.anhtester.utils.LogUtils;
 import org.testng.ITestContext;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
 
-import java.io.File;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Objects;
 
+/**
+ * Log trạng thái test, bắt đầu quay video và lưu ảnh chụp màn hình ra exports/screenshots (bật/tắt trong config.properties).
+ * <p>
+ * Dừng quay video + đính kèm ảnh/video/log vào Allure nằm ở {@link AllureListener}
+ * (phải chạy trước khi Allure đóng test case, TestNG không đảm bảo thứ tự giữa các listener).
+ */
 public class TestListener implements ITestListener {
+
+   private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
    @Override
    public void onStart(ITestContext result) {
-      //Delete folder screenshots/videos
-      LogUtils.info("♻\uFE0F Setup môi trường: " + result.getStartDate());
+      LogUtils.info("♻️ Setup môi trường: " + result.getStartDate());
    }
 
    @Override
    public void onFinish(ITestContext result) {
-      LogUtils.info("\uD83D\uDD06 Kết thúc chạy test: " + result.getEndDate());
+      LogUtils.info("🔆 Kết thúc chạy test: " + result.getEndDate());
    }
 
    @Override
    public void onTestStart(ITestResult result) {
-      LogUtils.info("➡\uFE0F Bắt đầu chạy test case: " + result.getName());
-
-      if (ConfigData.RECORD_VIDEO.equalsIgnoreCase("true")) {
+      LogUtils.info("➡️ Bắt đầu chạy test case: " + result.getName());
+      if (isEnabled(ConfigData.RECORD_VIDEO)) {
          CaptureHelpers.startRecording();
       }
    }
@@ -42,81 +41,27 @@ public class TestListener implements ITestListener {
    @Override
    public void onTestSuccess(ITestResult result) {
       LogUtils.info("✅ Test case " + result.getName() + " is passed.");
-
-      LocalDateTime now = LocalDateTime.now(); // lấy ngày giờ hiện tại
-      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-      String formattedDate = now.format(formatter);
-      LogUtils.info("Thời gian: " + formattedDate);
-
-      if (ConfigData.SCREENSHOT_PASS.equalsIgnoreCase("true")) {
+      LogUtils.info("Thời gian: " + LocalDateTime.now().format(TIME_FORMAT));
+      if (isEnabled(ConfigData.SCREENSHOT_PASS)) {
          CaptureHelpers.captureScreenshot(result.getName());
       }
-
-      String platformName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("platformName")).toString());
-      String deviceName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("deviceName")).toString());
-      SystemHelpers.createFolder(SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName);
-      String videoFileName = SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName + File.separator + "recording_" + result.getName() + "_" + Thread.currentThread().getId() + "_" + SystemHelpers.makeSlug(DateUtils.getCurrentDateTime()) + ".mp4";
-
-      if (ConfigData.RECORD_VIDEO.equalsIgnoreCase("true")) {
-         MobileUI.sleep(2);
-         CaptureHelpers.stopRecording(videoFileName);
-      }
-
-      //Setting for Appium Device Farm 10x
-//      DriverManager.getDriver().executeScript("devicefarm: setSessionName", ImmutableMap.of("name", result.getName()));
-//      DriverManager.getDriver().executeScript("devicefarm: setSessionStatus", ImmutableMap.of("status", "passed"));
-
    }
 
    @Override
    public void onTestFailure(ITestResult result) {
+      // Nguyên nhân lỗi được AllureListener ghi vào log (dòng "Kết quả")
       LogUtils.error("❌ Test case " + result.getName() + " is failed.");
-
-      LocalDateTime now = LocalDateTime.now(); // lấy ngày giờ hiện tại
-      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-      String formattedDate = now.format(formatter);
-      LogUtils.info("Nguyên nhân lỗi: " + result.getThrowable());
-
-      if (ConfigData.SCREENSHOT_FAIL.equalsIgnoreCase("true")) {
+      if (isEnabled(ConfigData.SCREENSHOT_FAIL)) {
          CaptureHelpers.captureScreenshot(result.getName());
       }
-
-      String platformName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("platformName")).toString());
-      String deviceName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("deviceName")).toString());
-      SystemHelpers.createFolder(SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName);
-      String videoFileName = SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName + File.separator + "recording_" + result.getName() + "_" + Thread.currentThread().getId() + "_" + SystemHelpers.makeSlug(DateUtils.getCurrentDateTime()) + ".mp4";
-
-      if (ConfigData.RECORD_VIDEO.equalsIgnoreCase("true")) {
-         MobileUI.sleep(2);
-         CaptureHelpers.stopRecording(videoFileName);
-      }
-
-      //Add screenshot to Allure report
-      //AllureManager.saveTextLog(result.getName() + " is failed.");
-//      AllureManager.saveScreenshotPNG();
-
-//      DriverManager.getDriver().executeScript("devicefarm: setSessionName", ImmutableMap.of("name", result.getName()));
-//      DriverManager.getDriver().executeScript("devicefarm: setSessionStatus", ImmutableMap.of("status", "failed"));
-
-      //Connect Jira
-      //Create new issue on Jira
-      //Ghi logs vào file
-      //Xuất report html nhìn trực quan và đẹp mắt
    }
 
    @Override
    public void onTestSkipped(ITestResult result) {
-      LogUtils.info("⛔\uFE0F Test case " + result.getName() + " is skipped.");
-
-      String platformName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("platformName")).toString());
-      String deviceName = SystemHelpers.makeSlug(Objects.requireNonNull(DriverManager.getDriver().getCapabilities().getCapability("deviceName")).toString());
-      SystemHelpers.createFolder(SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName);
-      String videoFileName = SystemHelpers.getCurrentDir() + ConfigData.RECORD_VIDEO_PATH + File.separator + platformName + File.separator + deviceName + File.separator + "recording_" + result.getName() + "_" + Thread.currentThread().getId() + "_" + SystemHelpers.makeSlug(DateUtils.getCurrentDateTime()) + ".mp4";
-
-      if (ConfigData.RECORD_VIDEO.equalsIgnoreCase("true")) {
-         MobileUI.sleep(2);
-         CaptureHelpers.stopRecording(videoFileName);
-      }
+      LogUtils.warn("⛔️ Test case " + result.getName() + " is skipped.");
    }
 
+   private static boolean isEnabled(String configValue) {
+      return "true".equalsIgnoreCase(configValue);
+   }
 }

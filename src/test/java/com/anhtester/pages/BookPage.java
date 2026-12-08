@@ -1,9 +1,13 @@
 package com.anhtester.pages;
 
+import com.anhtester.drivers.DriverManager;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 
+import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +26,10 @@ public class BookPage extends BasePage {
    private final By noData = text("No data");
    // Thẻ sách có testID dạng "book-<id>" (vd: book-cmwrpqwqn002f7us9l4gayntv)
    private static final String BOOK_CARD_ID_REGEX = "^book-c[a-z0-9]{10,}$";
+   // "Showing 1–20 of 35 books" -> 35
+   private static final Pattern TOTAL_BOOKS = Pattern.compile("of (\\d+) books");
+   // "Công nghệ thông tin 7" -> 7
+   private static final Pattern TRAILING_NUMBER = Pattern.compile("(\\d+)\\s*$");
    private final By firstBookCard = AppBy.testIdMatches(BOOK_CARD_ID_REGEX);
 
    @Step("Verify tab Book hiển thị")
@@ -41,7 +49,7 @@ public class BookPage extends BasePage {
    @Step("Lấy tổng số sách đang hiển thị")
    public int getTotalBooks() {
       String summary = waitForTextContains(resultSummary, " books");
-      Matcher matcher = Pattern.compile("of (\\d+) books").matcher(summary);
+      Matcher matcher = TOTAL_BOOKS.matcher(summary);
       Assert.assertTrue(matcher.find(), "Không đọc được tổng số sách từ: " + summary);
       return Integer.parseInt(matcher.group(1));
    }
@@ -89,7 +97,7 @@ public class BookPage extends BasePage {
       String summaryBefore = waitForTextContains(resultSummary, " books");
       By tab = testId("book-tab-" + categorySlug);
       String tabText = getText(tab);
-      Matcher matcher = Pattern.compile("(\\d+)\\s*$").matcher(tabText.trim());
+      Matcher matcher = TRAILING_NUMBER.matcher(tabText.trim());
       Assert.assertTrue(matcher.find(), "Không đọc được số lượng sách trên tab: " + tabText);
       click(tab);
       waitForSummaryChanged(summaryBefore);
@@ -116,9 +124,9 @@ public class BookPage extends BasePage {
 
    private void waitForSummaryChanged(String before) {
       try {
-         new org.openqa.selenium.support.ui.WebDriverWait(com.anhtester.drivers.DriverManager.getDriver(), java.time.Duration.ofSeconds(DEFAULT_TIMEOUT))
+         new WebDriverWait(DriverManager.getDriver(), Duration.ofSeconds(DEFAULT_TIMEOUT))
                  .until(driver -> !driver.findElement(resultSummary).getText().equals(before));
-      } catch (org.openqa.selenium.TimeoutException e) {
+      } catch (TimeoutException e) {
          Assert.fail("Danh sách không thay đổi sau khi chọn category. Summary vẫn là: " + before);
       }
    }

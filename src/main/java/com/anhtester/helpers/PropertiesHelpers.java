@@ -1,147 +1,127 @@
 package com.anhtester.helpers;
 
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.LinkedList;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.List;
 import java.util.Properties;
 
-public class PropertiesHelpers {
+/**
+ * Đọc / ghi file .properties (đường dẫn tương đối tính từ thư mục project).
+ */
+public final class PropertiesHelpers {
+
+    private static final String DEFAULT_FILE = "src/test/resources/configs/config.properties";
+
+    // Thêm tất cả file Properties cần load vào đây theo mẫu (file sau ghi đè key trùng của file trước)
+    private static final List<String> FILES = List.of(
+            DEFAULT_FILE
+            // "src/test/resources/configs/local.properties",
+            // "src/test/resources/configs/production.properties"
+    );
 
     private static Properties properties;
+    // File được set gần nhất, setValue(key, value) ghi lại vào file này
     private static String linkFile;
-    private static FileInputStream file;
-    private static FileOutputStream out;
-    private static String relPropertiesFilePathDefault = "src/test/resources/configs/config.properties";
 
-    public static Properties loadAllFiles() {
-        LinkedList<String> files = new LinkedList<>();
-        // Add tất cả file Properties vào đây theo mẫu
-        files.add("src/test/resources/configs/config.properties");
-        // files.add("src/test/resources/configs/local.properties");
-        // files.add("src/test/resources/configs/production.properties");
+    private PropertiesHelpers() {
+    }
 
+    public static synchronized Properties loadAllFiles() {
+        Properties merged = new Properties();
         try {
-            properties = new Properties();
-
-            for (String f : files) {
-                Properties tempProp = new Properties();
-                linkFile = SystemHelpers.getCurrentDir() + f;
-                file = new FileInputStream(linkFile);
-                tempProp.load(file);
-                properties.putAll(tempProp);
+            for (String f : FILES) {
+                linkFile = absolutePath(f);
+                merged.putAll(read(linkFile));
             }
+            properties = merged;
             return properties;
         } catch (IOException ioe) {
             return new Properties();
         }
     }
 
-    public static void setFile(String relPropertiesFilePath) {
-        properties = new Properties();
+    public static synchronized void setFile(String relPropertiesFilePath) {
+        linkFile = absolutePath(relPropertiesFilePath);
         try {
-            linkFile = SystemHelpers.getCurrentDir() + relPropertiesFilePath;
-            file = new FileInputStream(linkFile);
-            properties.load(file);
-            file.close();
-        } catch (Exception e) {
+            properties = read(linkFile);
+        } catch (IOException e) {
+            properties = new Properties();
             e.printStackTrace();
         }
     }
 
     public static void setDefaultFile() {
-        properties = new Properties();
-        try {
-            linkFile = SystemHelpers.getCurrentDir() + relPropertiesFilePathDefault;
-            file = new FileInputStream(linkFile);
-            properties.load(file);
-            file.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        setFile(DEFAULT_FILE);
     }
 
-    public static String getValue(String key) {
-        String value = null;
-        try {
-            if (file == null) {
-                properties = new Properties();
-                linkFile = SystemHelpers.getCurrentDir() + relPropertiesFilePathDefault;
-                file = new FileInputStream(linkFile);
-                properties.load(file);
-                file.close();
-            }
-            // Lấy giá trị từ file đã Set
-            value = properties.getProperty(key);
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
+    public static synchronized String getValue(String key) {
+        if (properties == null) {
+            setDefaultFile();
         }
-        return value;
+        return properties.getProperty(key);
     }
 
-    public static void setValue(String key, String keyValue) {
+    /**
+     * Ghi key vào file đang được set (mặc định là config.properties).
+     */
+    public static synchronized void setValue(String key, String keyValue) {
+        if (properties == null) {
+            setDefaultFile();
+        }
+        properties.setProperty(key, keyValue);
         try {
-            if (file == null) {
-                properties = new Properties();
-                file = new FileInputStream(SystemHelpers.getCurrentDir() + relPropertiesFilePathDefault);
-                properties.load(file);
-                file.close();
-                out = new FileOutputStream(SystemHelpers.getCurrentDir() + relPropertiesFilePathDefault);
-            }
-            //Ghi vào cùng file Prop với file lấy ra
-            out = new FileOutputStream(linkFile);
-            System.out.println(linkFile);
-            properties.setProperty(key, keyValue);
-            properties.store(out, null);
-            out.close();
-        } catch (Exception e) {
+            write(linkFile, properties);
+            System.out.println("Set value '" + keyValue + "' to file " + linkFile);
+        } catch (IOException e) {
             System.out.println(e.getMessage());
         }
     }
 
     public static void setValue(String filePropertiesRelativePath, String key, String keyValue) {
+        String path = absolutePath(filePropertiesRelativePath);
         try {
-
-            Properties properties = new Properties();
-            FileInputStream file = new FileInputStream(SystemHelpers.getCurrentDir() + filePropertiesRelativePath);
-            properties.load(file);
-            file.close();
-
-            properties.setProperty(key, keyValue);
-            FileOutputStream out = new FileOutputStream(SystemHelpers.getCurrentDir() + filePropertiesRelativePath);
-            properties.store(out, null);
-            out.close();
+            Properties fileProperties = read(path);
+            fileProperties.setProperty(key, keyValue);
+            write(path, fileProperties);
             System.out.println("Set value '" + keyValue + "' to file " + filePropertiesRelativePath);
-        } catch (Exception e) {
+        } catch (IOException e) {
             System.out.println(e.getMessage());
         }
     }
 
     public static void removeKey(String filePropertiesRelativePath, String key) {
+        String path = absolutePath(filePropertiesRelativePath);
         try {
-            // Đọc file properties
-            Properties properties = new Properties();
-            File file = new File(SystemHelpers.getCurrentDir() + filePropertiesRelativePath);
-            FileInputStream inputStream = new FileInputStream(file);
-            properties.load(inputStream);
-            inputStream.close();
-
-            // Xoá key nếu tồn tại
-            if (properties.containsKey(key)) {
-                properties.remove(key);
+            Properties fileProperties = read(path);
+            if (fileProperties.remove(key) != null) {
                 System.out.println("🔑 Đã xoá key: " + key);
             } else {
                 System.out.println("⚠️ Key không tồn tại: " + key);
             }
-
-            // Ghi lại file
-            FileOutputStream outputStream = new FileOutputStream(file);
-            properties.store(outputStream, null);
-            outputStream.close();
+            write(path, fileProperties);
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
+    private static String absolutePath(String relativePath) {
+        return SystemHelpers.getCurrentDir() + relativePath;
+    }
+
+    private static Properties read(String path) throws IOException {
+        Properties result = new Properties();
+        try (InputStream in = new FileInputStream(path)) {
+            result.load(in);
+        }
+        return result;
+    }
+
+    private static void write(String path, Properties props) throws IOException {
+        try (OutputStream out = new FileOutputStream(path)) {
+            props.store(out, null);
+        }
+    }
 }

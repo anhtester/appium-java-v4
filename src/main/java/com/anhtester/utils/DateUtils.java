@@ -1,35 +1,36 @@
 package com.anhtester.utils;
 
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 //final -> We do not want any class to extend this class
 public final class DateUtils {
 
+    // DateTimeFormatter thread-safe, dùng chung được (SimpleDateFormat thì không)
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
+    private DateUtils() {
+    }
+
     /**
      * @return lấy ra ngày tháng năm hiện tại của máy theo cấu trúc mặc định
      */
     public static String getCurrentDate() {
-        Date date = new Date();
-        return date.toString().replace(":", "_").replace(" ", "_");
+        return new Date().toString().replace(":", "_").replace(" ", "_");
     }
 
     /**
      * @return lấy ra ngày tháng năm và giờ phút giây hiện tại của máy theo cấu trúc dd/MM/yyyy HH:mm:ss
      */
     public static String getCurrentDateTime() {
-        Date now = new Date();
-        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        return formatter.format(now);
+        return LocalDateTime.now().format(DATE_TIME);
     }
 
     public static String getCurrentDateTimeCustom(String separator_Character) {
-        Date now = new Date();
-        SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
-        String timeStamp = formatter.format(now).replace("/", separator_Character);
-        timeStamp = timeStamp.replace(" ", separator_Character);
-        timeStamp = timeStamp.replace(":", separator_Character);
-        return timeStamp;
+        return getCurrentDateTime()
+                .replace("/", separator_Character)
+                .replace(" ", separator_Character)
+                .replace(":", separator_Character);
     }
-
 }

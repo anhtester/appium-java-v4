@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 
 public class ConfigData {
 
@@ -37,18 +38,29 @@ public class ConfigData {
    public static final String RECORD_VIDEO_PATH = PropertiesHelpers.getValue("RECORD_VIDEO_PATH");
 
 
-   public static String getValueJsonConfig(String platform, String device, String propertyName) {
-      // Initialize Jackson ObjectMapper
-      ObjectMapper mapper = new ObjectMapper();
-      // Read JSON file
-      JsonNode rootNode = null;
-      try {
-         rootNode = mapper.readTree(new File(ConfigData.JSON_CONFIG_FILE_PATH));
-      } catch (IOException e) {
-         throw new RuntimeException(e);
-      }
+   // device.json chỉ đọc 1 lần rồi dùng lại (mỗi session đọc 10+ capability)
+   private static volatile JsonNode deviceConfig;
 
-      String result = rootNode
+   private static JsonNode deviceConfig() {
+      JsonNode config = deviceConfig;
+      if (config == null) {
+         synchronized (ConfigData.class) {
+            config = deviceConfig;
+            if (config == null) {
+               try {
+                  config = new ObjectMapper().readTree(new File(JSON_CONFIG_FILE_PATH));
+               } catch (IOException e) {
+                  throw new UncheckedIOException("Không đọc được file " + JSON_CONFIG_FILE_PATH, e);
+               }
+               deviceConfig = config;
+            }
+         }
+      }
+      return config;
+   }
+
+   public static String getValueJsonConfig(String platform, String device, String propertyName) {
+      String result = deviceConfig()
               .path("platforms")
               .path(platform.trim().toLowerCase())
               .path("devices")
