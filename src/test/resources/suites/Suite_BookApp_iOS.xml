@@ -1,0 +1,22 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+
+<!--
+  Chạy toàn bộ test trên iOS Simulator (cần macOS + Xcode + driver xcuitest).
+  Trước khi chạy: điền "app" (.app) hoặc "bundleId" của app Book bản iOS trong device.json -> iphone_simulator
+-->
+<suite name="Anh Tester Book App - iOS" verbose="1">
+
+    <test name="iOS - iPhone 17 Pro Simulator" preserve-order="true">
+        <parameter name="platformName" value="iOS"/>
+        <parameter name="deviceName" value="iphone_simulator"/>
+        <parameter name="host" value="127.0.0.1"/>
+        <parameter name="port" value="4723"/>
+        <parameter name="wdaLocalPort" value="8100"/>
+        <classes>
+            <class name="com.anhtester.testcases.RegisterTest"/>
+            <class name="com.anhtester.testcases.LoginTest"/>
+            <class name="com.anhtester.testcases.BookTest"/>
+        </classes>
+    </test>
+
+</suite>

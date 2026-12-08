@@ -14,6 +14,7 @@ import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
 import io.appium.java_client.service.local.flags.GeneralServerFlag;
 import io.qameta.allure.Step;
+import org.openqa.selenium.MutableCapabilities;
 import org.testng.annotations.*;
 
 import java.net.URL;
@@ -138,6 +139,12 @@ public class BaseTest {
                options.setUdid(udidValue);
             }
 
+            String app = json(platformName, deviceName, "app");
+            if (notEmpty(app)) {
+               // File .app (simulator) hoặc .ipa (thiết bị thật)
+               options.setApp(app);
+            }
+
             String bundleId = json(platformName, deviceName, "bundleId");
             if (notEmpty(bundleId)) {
                options.setBundleId(bundleId);
@@ -145,6 +152,9 @@ public class BaseTest {
 
             options.setNoReset(Boolean.parseBoolean(json(platformName, deviceName, "noReset")));
             options.setFullReset(Boolean.parseBoolean(json(platformName, deviceName, "fullReset")));
+            // XCUITest cũng hỗ trợ forceAppLaunch. iOS không có capability hideKeyboard,
+            // bàn phím được đóng trong BasePage.setText() (hideKeyboardOnIOS)
+            setBooleanCapabilityIfPresent(options, platformName, deviceName, "forceAppLaunch");
 
             if (notEmpty(wdaLocalPort)) {
                options.setWdaLocalPort(Integer.parseInt(wdaLocalPort));
@@ -197,7 +207,7 @@ public class BaseTest {
       return notEmpty(value) ? value : null;
    }
 
-   private static void setBooleanCapabilityIfPresent(UiAutomator2Options options, String platformName, String deviceName, String key) {
+   private static void setBooleanCapabilityIfPresent(MutableCapabilities options, String platformName, String deviceName, String key) {
       String value = json(platformName, deviceName, key);
       if (notEmpty(value)) {
          options.setCapability("appium:" + key, Boolean.parseBoolean(value));

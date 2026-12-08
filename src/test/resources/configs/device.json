@@ -41,9 +41,11 @@
                "automationName": "XCUITest",
                "deviceName": "iPhone 17 Pro",
                "udid": "",
-               "bundleId": "<BUNDLE_ID>",
+               "app": "",
+               "bundleId": "<BUNDLE_ID_APP_BOOK_IOS>",
                "noReset": true,
-               "fullReset": false
+               "fullReset": false,
+               "forceAppLaunch": true
             }
          }
       }

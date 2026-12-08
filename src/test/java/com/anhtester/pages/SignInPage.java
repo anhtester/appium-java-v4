@@ -11,13 +11,14 @@ import org.testng.Assert;
 public class SignInPage extends BasePage {
 
    private final By title = text("Sign in");
-   private final By emailField = resourceId("sign-in-email");
-   private final By passwordField = resourceId("sign-in-password");
-   private final By loginButton = resourceId("sign-in-submit");
-   private final By emailHelperText = resourceId("sign-in-email-helper-text");
-   private final By passwordHelperText = resourceId("sign-in-password-helper-text");
+   private final By emailField = testId("sign-in-email");
+   private final By passwordField = testId("sign-in-password");
+   private final By loginButton = testId("sign-in-submit");
+   private final By emailHelperText = testId("sign-in-email-helper-text");
+   private final By passwordHelperText = testId("sign-in-password-helper-text");
+   // accessibilityId chạy được cả 2 nền tảng: Android khớp content-desc, iOS khớp name/label
    private final By getStartedLink = AppiumBy.accessibilityId("Get started");
-   private final By backToHomeButton = resourceId("auth-back-home");
+   private final By backToHomeButton = testId("auth-back-home");
 
    @Step("Verify màn hình Sign in hiển thị")
    public SignInPage verifySignInPageDisplayed() {

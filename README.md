@@ -111,7 +111,7 @@ appium-java-v4
         ├── java/com/anhtester
         │   ├── common/BaseTest.java    # Start Appium server (@BeforeTest), tạo session (@BeforeMethod)
         │   ├── listeners/              # TestListener, AllureListener
-        │   ├── pages/                  # Page Object: Base, Dashboard, SignIn, Register, Book
+        │   ├── pages/                  # Page Object: Base, Dashboard, SignIn, Register, Book + AppBy (locator đa nền tảng)
         │   ├── testcases/              # RegisterTest, LoginTest, BookTest
         │   └── utils/AccountManager.java  # Lưu/đọc tài khoản test vào account.properties
         └── resources
@@ -200,15 +200,48 @@ Thiết bị thật: dùng mục `real_device_book`, điền `udid` = serial tro
 
 ---
 
-## 7. Ghi chú kỹ thuật khi viết locator cho app này
+## 7. Locator đa nền tảng (Android + iOS)
 
-- App đặt `resource-id` **không có tiền tố package** (ví dụ `sign-in-email`). `AppiumBy.id("sign-in-email")` của UiAutomator2
-  tự thêm `com.anhtester.book:id/` nên **không tìm thấy**. Project dùng:
-  ```java
-  AppiumBy.androidUIAutomator("new UiSelector().resourceId(\"sign-in-email\")")
-  ```
-  (hàm `resourceId(...)` trong `BasePage`).
-- Form Register dài hơn màn hình: dùng `UiScrollable(...).scrollIntoView(...)` (hàm `scrollToResourceId(...)`).
+App viết bằng React Native, mỗi element có `testID`. Cùng một `testID` nhưng mỗi nền tảng lộ ra khác nhau:
+
+| | Android (UiAutomator2) | iOS (XCUITest) |
+|---|---|---|
+| `testID="sign-in-email"` trở thành | `resource-id="sign-in-email"` (**không có** tiền tố package) | `accessibilityIdentifier`, hiện ở thuộc tính `name` |
+| `AppiumBy.id("sign-in-email")` | ❌ tự thêm `com.anhtester.book:id/` nên không khớp | ✅ (id = accessibility id) |
+| Cách dùng trong project | `UiSelector().resourceId("sign-in-email")` | `AppiumBy.accessibilityId("sign-in-email")` |
+
+Class `pages/AppBy.java` gói việc chọn locator theo platform **tại thời điểm tìm element**, nên Page Object chỉ khai báo một lần:
+
+```java
+private final By emailField = testId("sign-in-email");   // chạy cả Android và iOS
+```
+
+| Hàm trong `AppBy` | Android | iOS |
+|---|---|---|
+| `testId(id)` | `UiSelector().resourceId(id)` | `accessibilityId(id)` |
+| `testIdScrollIntoView(id)` | `UiScrollable(...).scrollIntoView(resourceId(id))` | tìm theo accessibility id, chưa hiển thị thì gọi `mobile: scroll` |
+| `testIdMatches(regex)` | `resourceIdMatches(regex)` | predicate `name MATCHES 'regex'` |
+| `text(t)` / `textStartsWith(t)` / `textContains(t)` | `UiSelector().text(...)`... | predicate `label == / BEGINSWITH / CONTAINS` |
+| `accessibilityLabel(l)` | `UiSelector().description(l)` | predicate `label == 'l'` |
+| `firstTextField()` | `className("android.widget.EditText").instance(0)` | class chain `**/XCUIElementTypeTextField[1]` |
+
+Khác biệt khác giữa hai nền tảng đã xử lý trong code:
+- **Bàn phím:** Android dùng capability `hideKeyboard: true`. iOS không có capability này, nên `BasePage.setText()` gọi `mobile: hideKeyboard` sau mỗi lần nhập.
+- **Element ngoài màn hình:** XCUITest vẫn trả về element nằm ngoài màn hình nhưng không bấm được, nên `testIdScrollIntoView` cuộn tới trước.
+- **Lưu ý iOS:** nếu phần tử cha có `accessible={true}`, iOS gộp cả khối thành một phần tử và testID của phần tử con không tìm được nữa.
+
+### Chạy trên iOS Simulator (cần macOS + Xcode)
+
+> Phần iOS **chưa được chạy kiểm chứng** vì máy viết code là Windows (XCUITest chỉ chạy trên macOS).
+
+1. `appium driver install xcuitest`
+2. Trong `device.json` → `iphone_simulator`: điền `app` (đường dẫn file `.app`) hoặc `bundleId` của app Book bản iOS, cùng `platformVersion` / `deviceName` của simulator.
+3. Chạy:
+   ```bash
+   ./mvnw test -Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookApp_iOS.xml
+   ```
+
+### Ghi chú khác
 - Dữ liệu sách tải bất đồng bộ từ API: dùng explicit wait chờ text (`waitForTextContains`).
 - Phát hiện khi viết test: số trên tab category đôi khi **lớn hơn** tổng trong danh sách
   (ví dụ tab *Công nghệ thông tin 7* nhưng danh sách *of 6 books*), nên test kiểm tra `tổng ≤ số trên tab` thay vì bằng tuyệt đối.

@@ -9,8 +9,8 @@ import org.testng.Assert;
  */
 public class DashboardPage extends BasePage {
 
-   private final By menuButton = resourceId("header-menu");
-   private final By signInCard = resourceId("home-sign-in");
+   private final By menuButton = testId("header-menu");
+   private final By signInCard = testId("home-sign-in");
    private final By usersTitle = text("Users");
    private final By booksTitle = text("Books");
    private final By categoriesTitle = text("Categories");

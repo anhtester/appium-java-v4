@@ -9,23 +9,24 @@ import org.testng.Assert;
 
 /**
  * Màn hình Register (Sign up).
- * Form dài hơn màn hình nên các element phía dưới dùng scrollToResourceId(...) để tự cuộn tới.
+ * Form dài hơn màn hình nên các element phía dưới dùng testIdScrollIntoView(...) để tự cuộn tới (Android: UiScrollable, iOS: mobile: scroll).
  */
 public class RegisterPage extends BasePage {
 
    private final By title = text("Sign up");
-   private final By nameField = scrollToResourceId("user-name");
-   private final By phoneField = scrollToResourceId("user-phone");
-   private final By emailField = scrollToResourceId("user-email");
-   private final By passwordField = scrollToResourceId("user-password");
-   private final By passwordConfirmationField = scrollToResourceId("user-password-confirmation");
-   private final By registerButton = scrollToResourceId("sign-up-submit");
+   private final By nameField = testIdScrollIntoView("user-name");
+   private final By phoneField = testIdScrollIntoView("user-phone");
+   private final By emailField = testIdScrollIntoView("user-email");
+   private final By passwordField = testIdScrollIntoView("user-password");
+   private final By passwordConfirmationField = testIdScrollIntoView("user-password-confirmation");
+   private final By registerButton = testIdScrollIntoView("sign-up-submit");
 
-   private final By nameHelperText = scrollToResourceId("user-name-helper-text");
-   private final By emailHelperText = scrollToResourceId("user-email-helper-text");
-   private final By passwordHelperText = scrollToResourceId("user-password-helper-text");
-   private final By passwordConfirmationHelperText = scrollToResourceId("user-password-confirmation-helper-text");
+   private final By nameHelperText = testIdScrollIntoView("user-name-helper-text");
+   private final By emailHelperText = testIdScrollIntoView("user-email-helper-text");
+   private final By passwordHelperText = testIdScrollIntoView("user-password-helper-text");
+   private final By passwordConfirmationHelperText = testIdScrollIntoView("user-password-confirmation-helper-text");
 
+   // accessibilityId chạy được cả 2 nền tảng: Android khớp content-desc, iOS khớp name/label
    private final By signInLink = AppiumBy.accessibilityId("Sign in");
 
    @Step("Verify màn hình Register hiển thị")
@@ -97,7 +98,7 @@ public class RegisterPage extends BasePage {
 
    @Step("Verify vẫn ở màn hình Register (đăng ký thất bại)")
    public RegisterPage verifyStillOnRegisterPage() {
-      Assert.assertFalse(isDisplayed(resourceId("sign-in-submit"), 5), "Không mong đợi chuyển sang màn hình Sign in.");
+      Assert.assertFalse(isDisplayed(testId("sign-in-submit"), 5), "Không mong đợi chuyển sang màn hình Sign in.");
       verifyDisplayed(registerButton, "Không còn ở màn hình Register.");
       return this;
    }

@@ -3,9 +3,9 @@ package com.anhtester.pages;
 import com.anhtester.drivers.DriverManager;
 import com.anhtester.keywords.MobileUI;
 import com.anhtester.utils.LogUtils;
-import io.appium.java_client.AppiumBy;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -13,51 +13,46 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Lớp cha cho tất cả Page Object của app Anh Tester Book.
  * <p>
- * Lưu ý về locator: app đặt resource-id dạng "sign-in-email" (không có tiền tố package).
- * UiAutomator2 với chiến lược AppiumBy.id("sign-in-email") sẽ tự thêm "com.anhtester.book:id/"
- * nên KHÔNG tìm thấy. Vì vậy dùng UiSelector().resourceId("...") qua hàm {@link #resourceId(String)}.
+ * Locator dùng {@link AppBy} để chạy được cả Android và iOS:
+ * - testId("sign-in-email"): Android tìm theo resource-id chính xác, iOS tìm theo accessibility id
+ * - text(...), textStartsWith(...): Android dùng UiSelector, iOS dùng NSPredicate trên label
  */
 public class BasePage {
 
    protected static final int DEFAULT_TIMEOUT = 15;
 
    // ===== Header & Bottom navigation (dùng chung cho các màn hình sau khi vào app) =====
-   protected final By accountMenuButton = resourceId("account-menu-button");
-   protected final By logoutButton = resourceId("account-logout");
-   protected final By bottomNavDashboard = resourceId("bottom-nav-dashboard");
-   protected final By bottomNavBook = resourceId("bottom-nav-book-management");
+   protected final By accountMenuButton = testId("account-menu-button");
+   protected final By logoutButton = testId("account-logout");
+   protected final By bottomNavDashboard = testId("bottom-nav-dashboard");
+   protected final By bottomNavBook = testId("bottom-nav-book-management");
 
-   // ===== Locator helpers =====
+   // ===== Locator helpers (đa nền tảng, xem AppBy) =====
 
-   /**
-    * Tìm element theo resource-id chính xác (không tự thêm tiền tố package).
-    */
-   protected static By resourceId(String id) {
-      return AppiumBy.androidUIAutomator("new UiSelector().resourceId(\"" + id + "\")");
+   protected static By testId(String id) {
+      return AppBy.testId(id);
    }
 
-   /**
-    * Cuộn trong vùng scrollable đến khi thấy element có resource-id tương ứng.
-    */
-   protected static By scrollToResourceId(String id) {
-      return AppiumBy.androidUIAutomator("new UiScrollable(new UiSelector().scrollable(true))"
-              + ".scrollIntoView(new UiSelector().resourceId(\"" + id + "\"))");
+   protected static By testIdScrollIntoView(String id) {
+      return AppBy.testIdScrollIntoView(id);
    }
 
    protected static By text(String text) {
-      return AppiumBy.androidUIAutomator("new UiSelector().text(\"" + text + "\")");
+      return AppBy.text(text);
    }
 
    protected static By textContains(String text) {
-      return AppiumBy.androidUIAutomator("new UiSelector().textContains(\"" + text + "\")");
+      return AppBy.textContains(text);
    }
 
    protected static By textStartsWith(String text) {
-      return AppiumBy.androidUIAutomator("new UiSelector().textStartsWith(\"" + text + "\")");
+      return AppBy.textStartsWith(text);
    }
 
    // ===== Common actions / verifications =====
@@ -87,6 +82,23 @@ public class BasePage {
 
    protected void setText(By locator, String value) {
       MobileUI.setText(locator, value, DEFAULT_TIMEOUT);
+      hideKeyboardOnIOS();
+   }
+
+   /**
+    * Android: capability "hideKeyboard: true" đã ẩn bàn phím suốt session.
+    * iOS: không có capability tương đương, bàn phím có thể che nút bên dưới nên đóng sau mỗi lần nhập.
+    */
+   protected void hideKeyboardOnIOS() {
+      if (!AppBy.isIOS()) {
+         return;
+      }
+      try {
+         ((JavascriptExecutor) DriverManager.getDriver()).executeScript("mobile: hideKeyboard",
+                 Map.of("keys", List.of("Done", "done", "Return", "return")));
+      } catch (Exception e) {
+         LogUtils.info("Không đóng được bàn phím iOS (có thể đã đóng): " + e.getMessage());
+      }
    }
 
    /**

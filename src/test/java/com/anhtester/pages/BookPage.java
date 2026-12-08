@@ -1,6 +1,5 @@
 package com.anhtester.pages;
 
-import io.appium.java_client.AppiumBy;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.testng.Assert;
@@ -14,15 +13,16 @@ import java.util.regex.Pattern;
 public class BookPage extends BasePage {
 
    private final By bookstoreTitle = text("ANH TESTER BOOKSTORE");
-   private final By searchField = AppiumBy.androidUIAutomator("new UiSelector().className(\"android.widget.EditText\").instance(0)");
-   private final By searchButton = resourceId("book-hero-search-submit");
-   private final By filterButton = resourceId("book-filter-toggle");
-   private final By sortButton = resourceId("book-sort");
-   private final By tabAll = resourceId("book-tab-all");
+   private final By searchField = AppBy.firstTextField();
+   private final By searchButton = testId("book-hero-search-submit");
+   private final By filterButton = testId("book-filter-toggle");
+   private final By sortButton = testId("book-sort");
+   private final By tabAll = testId("book-tab-all");
    private final By resultSummary = textStartsWith("Showing ");
    private final By noData = text("No data");
-   // Thẻ sách có resource-id dạng "book-<id>" (vd: book-cmwrpqwqn002f7us9l4gayntv)
-   private final By firstBookCard = AppiumBy.androidUIAutomator("new UiSelector().resourceIdMatches(\"^book-c[a-z0-9]{10,}$\")");
+   // Thẻ sách có testID dạng "book-<id>" (vd: book-cmwrpqwqn002f7us9l4gayntv)
+   private static final String BOOK_CARD_ID_REGEX = "^book-c[a-z0-9]{10,}$";
+   private final By firstBookCard = AppBy.testIdMatches(BOOK_CARD_ID_REGEX);
 
    @Step("Verify tab Book hiển thị")
    public BookPage verifyBookPageDisplayed() {
@@ -66,8 +66,7 @@ public class BookPage extends BasePage {
    public BookPage verifySearchResultFound(String keyword) {
       String summary = waitForTextContains(resultSummary, keyword);
       Assert.assertFalse(summary.contains("of 0 books"), "Không tìm thấy sách nào cho từ khoá: " + keyword);
-      By bookWithKeyword = AppiumBy.androidUIAutomator(
-              "new UiSelector().resourceIdMatches(\"^book-c[a-z0-9]{10,}$\").descriptionContains(\"" + keyword + "\")");
+      By bookWithKeyword = AppBy.testIdMatchesAndLabelContains(BOOK_CARD_ID_REGEX, keyword);
       verifyDisplayed(bookWithKeyword, "Không thấy sách có tên chứa '" + keyword + "'.");
       return this;
    }
@@ -88,7 +87,7 @@ public class BookPage extends BasePage {
    public int selectCategoryTab(String categorySlug) {
       waitForBooksLoaded();
       String summaryBefore = waitForTextContains(resultSummary, " books");
-      By tab = resourceId("book-tab-" + categorySlug);
+      By tab = testId("book-tab-" + categorySlug);
       String tabText = getText(tab);
       Matcher matcher = Pattern.compile("(\\d+)\\s*$").matcher(tabText.trim());
       Assert.assertTrue(matcher.find(), "Không đọc được số lượng sách trên tab: " + tabText);
@@ -110,7 +109,7 @@ public class BookPage extends BasePage {
       int total = getTotalBooks();
       Assert.assertTrue(total > 0, "Không có sách nào thuộc category " + categoryName);
       Assert.assertTrue(total <= tabCount, "Tổng sách (" + total + ") lớn hơn số trên tab (" + tabCount + ")");
-      By categoryLabel = AppiumBy.androidUIAutomator("new UiSelector().description(\"" + categoryName + "\")");
+      By categoryLabel = AppBy.accessibilityLabel(categoryName);
       verifyDisplayed(categoryLabel, "Không thấy thẻ sách có nhãn category '" + categoryName + "'.");
       return this;
    }
