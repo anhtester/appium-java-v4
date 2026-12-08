@@ -11,17 +11,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Locator đa nền tảng (Android + iOS) cho app React Native Anh Tester Book.
+ * Locator đa nền tảng (Android + iOS) cho app Anh Tester Book (Hybrid: React trong WebView, đóng gói bằng Capacitor).
  * <p>
  * Locator được chọn theo platform TẠI THỜI ĐIỂM TÌM ELEMENT (đọc platformName của session hiện tại),
  * nên Page Object dùng chung một khai báo cho cả Android và iOS.
  *
  * <pre>
- * testID="sign-in-email" trong React Native:
+ * Thẻ HTML id="sign-in-email" (gọi là testId):
  *   Android -> resource-id="sign-in-email" (KHÔNG có tiền tố package)
  *              AppiumBy.id(...) tự thêm "com.anhtester.book:id/" nên không khớp
  *              => dùng AppiumBy.androidPredicateString("resource-id == 'sign-in-email'")
- *   iOS     -> accessibilityIdentifier, XCUITest hiển thị ở thuộc tính "name"
+ *   iOS     -> (chưa kiểm chứng) tìm theo accessibility id
  *              => dùng AppiumBy.accessibilityId("sign-in-email")
  * </pre>
  * Không dùng UiSelector/UiScrollable (-android uiautomator): đã deprecated từ java-client 11

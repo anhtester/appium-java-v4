@@ -4,6 +4,10 @@ Project mẫu **Mobile Test Automation với Appium 4 + Java** (Page Object Mode
 
 App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulator `Pixel_10_Pro_XL` (Android 17).
 
+- 📥 **Tải app (APK Android):** [book-anhtester-1.0.0.apk](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/book-anhtester-1.0.0.apk) (release [v1.0.0](https://github.com/anhtester/mobile-app-book/releases/tag/v1.0.0))
+- Source code app (tự build Android/iOS): https://github.com/anhtester/mobile-app-book
+- Web UI: https://book.anhtester.com/ · API: https://book.anhtester.com/swagger
+
 > Source code khoá học cũ chạy **Appium 2.x** vẫn giữ nguyên tại:
 > https://github.com/anhtester/AppiumJava122024_Multi_Platform
 
@@ -66,6 +70,19 @@ appium driver list --installed
 emulator -avd Pixel_10_Pro_XL
 adb devices   # thấy emulator-5554  device
 ```
+
+### 2.4. Cài app Anh Tester Book
+
+Tải file [book-anhtester-1.0.0.apk](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/book-anhtester-1.0.0.apk) rồi cài vào emulator/thiết bị:
+
+```powershell
+adb install -r book-anhtester-1.0.0.apk
+```
+
+> Nếu máy đã có app `com.anhtester.book` ký bằng key khác (báo `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) thì gỡ trước:
+> `adb uninstall com.anhtester.book` rồi cài lại.
+>
+> Không muốn cài tay: điền đường dẫn file APK vào `app` trong `device.json` (mục 5), Appium sẽ tự cài khi tạo session.
 
 ---
 
@@ -222,13 +239,18 @@ Thiết bị thật: dùng mục `real_device_book`, điền `udid` = serial tro
 
 ## 7. Locator đa nền tảng (Android + iOS)
 
-App viết bằng React Native, mỗi element có `testID`. Cùng một `testID` nhưng mỗi nền tảng lộ ra khác nhau:
+App là **Hybrid**: giao diện React chạy trong WebView, đóng gói Android/iOS bằng **Capacitor**. Không cần đổi context sang `WEBVIEW_*`,
+vì cây native của UiAutomator2 đã lộ sẵn thuộc tính của thẻ HTML:
 
-| | Android (UiAutomator2) | iOS (XCUITest) |
+| Thẻ HTML | Android (UiAutomator2) | iOS (XCUITest, chưa kiểm chứng) |
 |---|---|---|
-| `testID="sign-in-email"` trở thành | `resource-id="sign-in-email"` (**không có** tiền tố package) | `accessibilityIdentifier`, hiện ở thuộc tính `name` |
-| `AppiumBy.id("sign-in-email")` | ❌ tự thêm `com.anhtester.book:id/` nên không khớp | ✅ (id = accessibility id) |
+| `id="sign-in-email"` | `resource-id="sign-in-email"` (**không có** tiền tố package) | tìm theo accessibility id |
+| `aria-label="..."` | `content-desc` | `label` |
+| Text hiển thị | `text` | `label` |
+| `AppiumBy.id("sign-in-email")` | ❌ tự thêm `com.anhtester.book:id/` nên không khớp | — |
 | Cách dùng trong project | `AppiumBy.androidPredicateString("resource-id == 'sign-in-email'")` | `AppiumBy.accessibilityId("sign-in-email")` |
+
+> Trong code, `id` của thẻ HTML được gọi là **testId** (hàm `testId(...)`), đây là id dành riêng cho test của app.
 
 Class `pages/AppBy.java` gói việc chọn locator theo platform **tại thời điểm tìm element**, nên Page Object chỉ khai báo một lần:
 
@@ -252,7 +274,6 @@ private final By emailField = testId("sign-in-email");   // chạy cả Android 
 Khác biệt khác giữa hai nền tảng đã xử lý trong code:
 - **Bàn phím:** Android dùng capability `hideKeyboard: true`. iOS không có capability này, nên `BasePage.setText()` gọi `mobile: hideKeyboard` sau mỗi lần nhập.
 - **Element ngoài màn hình:** UiAutomator2 chỉ thấy element đang hiện trên màn hình, còn XCUITest vẫn trả về element nằm ngoài màn hình nhưng không bấm được. Cả hai trường hợp `testIdScrollIntoView` đều gọi `mobile: scroll` cuộn tới trước.
-- **Lưu ý iOS:** nếu phần tử cha có `accessible={true}`, iOS gộp cả khối thành một phần tử và testID của phần tử con không tìm được nữa.
 
 ### Chạy trên iOS Simulator (cần macOS + Xcode)
 
