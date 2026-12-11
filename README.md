@@ -5,6 +5,7 @@ Project mẫu **Mobile Test Automation với Appium 4 + Java** (Page Object Mode
 App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulator `Pixel_10_Pro_XL` (Android 17),
 và bản **desktop Windows** (Electron) qua driver **WinCore** của Appium 4 (xem [mục 7](#chạy-trên-windows-desktop-appium-4--wincore)).
 
+- 📥 **Tải app desktop Windows:** [Book-AnhTester-1.0.0-win-x64.exe](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/Book-AnhTester-1.0.0-win-x64.exe)
 - 📥 **Tải app (APK Android):** [book-anhtester-1.0.0.apk](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/book-anhtester-1.0.0.apk) (release [v1.0.0](https://github.com/anhtester/mobile-app-book/releases/tag/v1.0.0))
 - Source code app (tự build Android/iOS): https://github.com/anhtester/mobile-app-book
 - Web UI: https://book.anhtester.com/ · API: https://book.anhtester.com/swagger
@@ -294,7 +295,7 @@ App desktop **Book AnhTester** là cùng giao diện React, đóng gói bằng E
 Driver **WinCore** (`appium-wincore-driver`) là bản thay thế chính thức cho `appium-windows-driver`, đọc thẳng Microsoft UI Automation, **không cần WinAppDriver**.
 
 1. `appium driver install wincore`
-2. Cài app: chạy `Book-AnhTester-<version>-win-x64.exe` (cài vào `%LOCALAPPDATA%\Programs\Book AnhTester\`).
+2. Cài app: tải [Book-AnhTester-1.0.0-win-x64.exe](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/Book-AnhTester-1.0.0-win-x64.exe) rồi chạy (cài vào `%LOCALAPPDATA%\Programs\Book AnhTester\`).
    Chưa cài thì trỏ thẳng file `.exe` vừa build bằng `-DwindowsApp=...` (xem bên dưới).
 3. Chạy:
    ```powershell
