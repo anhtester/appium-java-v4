@@ -312,6 +312,7 @@ Cấu hình trong `device.json` → `windows` → `book_desktop`:
 |---|---|---|
 | `automationName` | `Wincore` | `WindowsOptions` mặc định là `Windows` (driver cũ), `BaseTest` đổi sang `Wincore` |
 | `app` | `%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe` | `BaseTest` thay `%BIẾN%` bằng giá trị thật của máy |
+| `appArguments` | `--no-update-check` | Tắt kiểm tra cập nhật lúc mở app, để hộp thoại *Software update* không chen vào giữa test |
 | `waitForAppLaunch` | `30` | Giây chờ cửa sổ app hiện ra (`ms:waitForAppLaunch`) |
 
 **Locator:** Chromium đưa `id` của thẻ HTML ra thành **AutomationId** trong cây UI Automation, nên **cùng Page Object** với Android chạy được trên Windows:

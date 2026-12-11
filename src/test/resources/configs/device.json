@@ -56,7 +56,7 @@
                "automationName": "Wincore",
                "deviceName": "WindowsPC",
                "app": "%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe",
-               "appArguments": "",
+               "appArguments": "--no-update-check",
                "waitForAppLaunch": 30
             }
          }
