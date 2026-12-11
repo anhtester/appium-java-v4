@@ -81,7 +81,38 @@ public class BasePage {
    }
 
    protected void click(By locator) {
+      scrollIntoViewOnWindows(locator);
       MobileUI.clickElement(locator, DEFAULT_TIMEOUT);
+   }
+
+   /**
+    * Windows (WinCore) click bằng chuột thật vào giữa phần tử. Phần tử nằm dưới mép cửa sổ hoặc bị
+    * thanh tab đáy che thì chuột bấm trúng cửa sổ / taskbar khác ⇒ cuộn vào vùng nhìn thấy trước
+    * (UIA ScrollItem pattern). Android / iOS không cần bước này.
+    */
+   protected void scrollIntoViewOnWindows(By locator) {
+      if (!AppBy.isWindows()) {
+         return;
+      }
+      try {
+         WebElement element = MobileUI.waitForElementPresent(locator, DEFAULT_TIMEOUT);
+         DriverManager.getDriver().executeScript("windows: scrollIntoView",
+                 Map.of("elementId", AppBy.elementId(element)));
+      } catch (Exception e) {
+         LogUtils.info("Không cuộn được " + locator + " vào vùng nhìn thấy: " + e.getMessage());
+      }
+   }
+
+   /**
+    * Windows: đưa cửa sổ app lên trước để phím tắt (Ctrl + ..., Esc) đi vào app,
+    * không rơi vào cửa sổ khác đang được focus.
+    */
+   protected void focusAppWindowOnWindows() {
+      if (!AppBy.isWindows()) {
+         return;
+      }
+      Object window = DriverManager.getDriver().executeScript("windows: getWindowElement");
+      DriverManager.getDriver().executeScript("windows: setFocus", Map.of("elementId", AppBy.elementId(window)));
    }
 
    protected void setText(By locator, String value) {

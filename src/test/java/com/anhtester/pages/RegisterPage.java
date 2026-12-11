@@ -2,7 +2,6 @@ package com.anhtester.pages;
 
 import com.anhtester.utils.AccountManager;
 import com.anhtester.utils.AccountManager.Account;
-import io.appium.java_client.AppiumBy;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.testng.Assert;
@@ -27,7 +26,7 @@ public class RegisterPage extends BasePage {
    private final By passwordConfirmationHelperText = testIdScrollIntoView("user-password-confirmation-helper-text");
 
    // accessibilityId chạy được cả 2 nền tảng: Android khớp content-desc, iOS khớp name/label
-   private final By signInLink = AppiumBy.accessibilityId("Sign in");
+   private final By signInLink = AppBy.accessibilityId("Sign in");
 
    @Step("Verify màn hình Register hiển thị")
    public RegisterPage verifyRegisterPageDisplayed() {

@@ -1,6 +1,5 @@
 package com.anhtester.pages;
 
-import io.appium.java_client.AppiumBy;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.testng.Assert;
@@ -16,8 +15,8 @@ public class SignInPage extends BasePage {
    private final By loginButton = testId("sign-in-submit");
    private final By emailHelperText = testId("sign-in-email-helper-text");
    private final By passwordHelperText = testId("sign-in-password-helper-text");
-   // accessibilityId chạy được cả 2 nền tảng: Android khớp content-desc, iOS khớp name/label
-   private final By getStartedLink = AppiumBy.accessibilityId("Get started");
+   // AppBy.accessibilityId: Android khớp content-desc, iOS khớp name/label, Windows khớp Name
+   private final By getStartedLink = AppBy.accessibilityId("Get started");
    private final By backToHomeButton = testId("auth-back-home");
 
    @Step("Verify màn hình Sign in hiển thị")

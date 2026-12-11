@@ -1,0 +1,21 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+
+<!--
+  App desktop Book AnhTester trên Windows: Appium 4 + driver WinCore (appium driver install wincore).
+  App phải được cài sẵn (Book-AnhTester-x.y.z-win-x64.exe) hoặc chỉ đường dẫn .exe bằng -DwindowsApp=...
+  Cùng Page Object với Android / iOS: id HTML của app là AutomationId trên Windows (xem AppBy).
+-->
+<suite name="Anh Tester Book App - Windows desktop" verbose="1">
+
+    <test name="Windows - Book AnhTester desktop" preserve-order="true">
+        <parameter name="platformName" value="Windows"/>
+        <parameter name="deviceName" value="book_desktop"/>
+        <parameter name="host" value="127.0.0.1"/>
+        <parameter name="port" value="4723"/>
+        <classes>
+            <class name="com.anhtester.testcases.DesktopZoomTest"/>
+            <class name="com.anhtester.testcases.LoginTest"/>
+        </classes>
+    </test>
+
+</suite>

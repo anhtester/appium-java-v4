@@ -2,7 +2,8 @@
 
 Project mẫu **Mobile Test Automation với Appium 4 + Java** (Page Object Model, TestNG, Allure) – Anh Tester.
 
-App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulator `Pixel_10_Pro_XL` (Android 17).
+App test: **Anh Tester Book** (`com.anhtester.book`) chạy trên Android emulator `Pixel_10_Pro_XL` (Android 17),
+và bản **desktop Windows** (Electron) qua driver **WinCore** của Appium 4 (xem [mục 7](#chạy-trên-windows-desktop-appium-4--wincore)).
 
 - 📥 **Tải app (APK Android):** [book-anhtester-1.0.0.apk](https://github.com/anhtester/mobile-app-book/releases/download/v1.0.0/book-anhtester-1.0.0.apk) (release [v1.0.0](https://github.com/anhtester/mobile-app-book/releases/tag/v1.0.0))
 - Source code app (tự build Android/iOS): https://github.com/anhtester/mobile-app-book
@@ -56,6 +57,7 @@ appium -v
 # Cài driver (Appium 4 tự chọn bản driver tương thích)
 appium driver install uiautomator2
 appium driver install xcuitest
+appium driver install wincore      # chỉ cần khi test app desktop Windows (không cần WinAppDriver)
 appium driver list --installed
 ```
 
@@ -237,7 +239,7 @@ Thiết bị thật: dùng mục `real_device_book`, điền `udid` = serial tro
 
 ---
 
-## 7. Locator đa nền tảng (Android + iOS)
+## 7. Locator đa nền tảng (Android + iOS + Windows)
 
 App là **Hybrid**: giao diện React chạy trong WebView, đóng gói Android/iOS bằng **Capacitor**. Không cần đổi context sang `WEBVIEW_*`,
 vì cây native của UiAutomator2 đã lộ sẵn thuộc tính của thẻ HTML:
@@ -285,6 +287,56 @@ Khác biệt khác giữa hai nền tảng đã xử lý trong code:
    ```bash
    ./mvnw test -Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookApp_iOS.xml
    ```
+
+### Chạy trên Windows desktop (Appium 4 + WinCore)
+
+App desktop **Book AnhTester** là cùng giao diện React, đóng gói bằng Electron (source: repo `mobile-app-book`, mục 5 README).
+Driver **WinCore** (`appium-wincore-driver`) là bản thay thế chính thức cho `appium-windows-driver`, đọc thẳng Microsoft UI Automation, **không cần WinAppDriver**.
+
+1. `appium driver install wincore`
+2. Cài app: chạy `Book-AnhTester-<version>-win-x64.exe` (cài vào `%LOCALAPPDATA%\Programs\Book AnhTester\`).
+   Chưa cài thì trỏ thẳng file `.exe` vừa build bằng `-DwindowsApp=...` (xem bên dưới).
+3. Chạy:
+   ```powershell
+   .\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookApp_Windows.xml"
+   # Dùng bản chưa cài (release\win-unpacked của repo mobile-app-book):
+   .\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookApp_Windows.xml" "-DwindowsApp=D:\mobile-app-book\release\win-unpacked\Book AnhTester.exe"
+   ```
+
+> ⚠️ WinCore điều khiển **chuột và bàn phím thật** của máy. Trong lúc chạy đừng dùng máy, nếu không click / phím tắt có thể rơi vào app khác.
+
+Cấu hình trong `device.json` → `windows` → `book_desktop`:
+
+| Key | Giá trị | Ghi chú |
+|---|---|---|
+| `automationName` | `Wincore` | `WindowsOptions` mặc định là `Windows` (driver cũ), `BaseTest` đổi sang `Wincore` |
+| `app` | `%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe` | `BaseTest` thay `%BIẾN%` bằng giá trị thật của máy |
+| `waitForAppLaunch` | `30` | Giây chờ cửa sổ app hiện ra (`ms:waitForAppLaunch`) |
+
+**Locator:** Chromium đưa `id` của thẻ HTML ra thành **AutomationId** trong cây UI Automation, nên **cùng Page Object** với Android chạy được trên Windows:
+
+| Hàm trong `AppBy` | Windows (WinCore) |
+|---|---|
+| `testId(id)` / `testIdScrollIntoView(id)` | `AppiumBy.accessibilityId(id)` (accessibility id của WinCore = AutomationId) |
+| `text(t)` / `accessibilityLabel(l)` / `accessibilityId(v)` | `AppiumBy.name(...)` (chữ hiển thị và `aria-label` nằm ở Name) |
+| `textContains(t)` / `textStartsWith(t)` | XPath 2.0 `//*[contains(@Name, 't')]` / `starts-with(...)` |
+| `testIdMatches(regex)` | XPath 2.0 `//*[matches(@AutomationId, '^(regex)$')]` |
+| `firstTextField()` | XPath `(//Edit)[1]` |
+
+Khác biệt đã xử lý trong code (chỉ áp cho Windows):
+- **Click bằng chuột thật** vào giữa phần tử: `BasePage.click()` gọi `windows: scrollIntoView` trước, để phần tử nằm dưới mép cửa sổ không bị bấm trượt sang app khác.
+- **Phím tắt** (`Ctrl + =`, `Esc`...): `focusAppWindowOnWindows()` gọi `windows: setFocus` lên cửa sổ app trước khi gửi phím.
+- Mở phiên xong `BaseTest` phóng to cửa sổ app (`windows: maximize`).
+- `data-testid` **không** có trong cây UI Automation, chỉ `id` mới có.
+- Lệnh `windows: ...` cần id phần tử: java-client 11 trả `AppiumWebElement` (không phải `RemoteWebElement`), lấy id bằng `AppBy.elementId(...)`.
+- Chưa quay video trên Windows (`CaptureHelpers` chỉ quay Android / iOS).
+- Báo `Unable to establish loopback connection` ngay khi tạo driver: JDK không tạo được socket nội bộ trong thư mục TEMP của máy.
+  Tạo thư mục ngắn rồi chạy lại trong cùng cửa sổ PowerShell: `New-Item -ItemType Directory -Force C:\gtmp; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\gtmp'`.
+
+Đã chạy kiểm chứng (2026-12-11, Appium 4.1.0 + WinCore 6.2.0, Windows 11): `DesktopZoomTest` 4/4 và `LoginTest.testSignInPageDisplayed`, `testLoginWithEmptyForm` PASS hai lần liên tiếp. Các test cần tài khoản (đăng ký, đăng nhập đúng) chưa chạy trên Windows.
+
+Test riêng của desktop: `DesktopZoomTest` (tỉ lệ giao diện 80% → 200% kiểu Telegram: nút, phím tắt, giá trị biên), Page `ZoomPage`.
+Suite `Suite_BookApp_Windows.xml` chạy thêm `LoginTest` để thấy cùng một test chạy trên cả Android lẫn Windows.
 
 ### Ghi chú khác
 - Dữ liệu sách tải bất đồng bộ từ API: dùng explicit wait chờ text (`waitForTextContains`).

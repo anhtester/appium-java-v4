@@ -48,6 +48,18 @@
                "forceAppLaunch": true
             }
          }
+      },
+      "windows": {
+         "devices": {
+            "book_desktop": {
+               "platformName": "Windows",
+               "automationName": "Wincore",
+               "deviceName": "WindowsPC",
+               "app": "%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe",
+               "appArguments": "",
+               "waitForAppLaunch": 30
+            }
+         }
       }
    }
 }

@@ -4,6 +4,7 @@ import com.anhtester.constants.ConfigData;
 import com.anhtester.drivers.DriverManager;
 import com.anhtester.helpers.SystemHelpers;
 import com.anhtester.listeners.TestListener;
+import com.anhtester.pages.AppBy;
 import com.anhtester.utils.LogUtils;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.android.AndroidDriver;
@@ -13,6 +14,7 @@ import io.appium.java_client.ios.options.XCUITestOptions;
 import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
 import io.appium.java_client.service.local.flags.GeneralServerFlag;
+import io.appium.java_client.windows.options.WindowsOptions;
 import io.qameta.allure.Step;
 import org.openqa.selenium.MutableCapabilities;
 import org.testng.annotations.AfterMethod;
@@ -78,7 +80,7 @@ public class BaseTest {
    /**
     * Khởi tạo AppiumDriver cho luồng hiện tại.
     *
-    * @param platformName Tên platform (Android/iOS)
+    * @param platformName Tên platform (Android/iOS/Windows)
     * @param deviceName   Tên thiết bị khai báo trong device.json
     * @param udid         UDID thiết bị (ưu tiên giá trị trong suite, nếu không có thì đọc device.json)
     * @param host         Host của Appium server
@@ -175,6 +177,31 @@ public class BaseTest {
             driver = new IOSDriver(serverUrl(host, port), options);
             LogUtils.info("Khởi tạo IOSDriver cho thread: " + Thread.currentThread().getId() + " trên thiết bị: " + deviceName);
 
+         } else if (platformName.equalsIgnoreCase("Windows")) {
+            // App desktop Book AnhTester (Electron) qua Appium 4 + driver WinCore (appium driver install wincore)
+            WindowsOptions options = new WindowsOptions();
+            options.setPlatformName(platformName);
+            // WindowsOptions mặc định automationName = "Windows" (driver cũ cần WinAppDriver) -> đổi sang Wincore
+            options.setAutomationName(Objects.requireNonNullElse(emptyToNull(json(platformName, deviceName, "automationName")), "Wincore"));
+
+            // -DwindowsApp=<đường dẫn .exe> ghi đè "app" trong device.json (VD chạy bản win-unpacked vừa build)
+            String app = System.getProperty("windowsApp", json(platformName, deviceName, "app"));
+            options.setApp(expandWindowsEnv(app));
+
+            String appArguments = json(platformName, deviceName, "appArguments");
+            if (notEmpty(appArguments)) {
+               options.setAppArguments(appArguments);
+            }
+
+            String waitForAppLaunch = json(platformName, deviceName, "waitForAppLaunch");
+            if (notEmpty(waitForAppLaunch)) {
+               options.setWaitForAppLaunch(Duration.ofSeconds(Long.parseLong(waitForAppLaunch)));
+            }
+
+            driver = new AppiumDriver(serverUrl(host, port), options);
+            maximizeAppWindow(driver);
+            LogUtils.info("Khởi tạo AppiumDriver (WinCore) cho thread: " + Thread.currentThread().getId() + ", app: " + options.getApp().orElse(""));
+
          } else {
             throw new IllegalArgumentException("Platform không hợp lệ: " + platformName);
          }
@@ -214,6 +241,36 @@ public class BaseTest {
 
    private static String json(String platformName, String deviceName, String key) {
       return ConfigData.getValueJsonConfig(platformName, deviceName, key);
+   }
+
+   /**
+    * Phóng to cửa sổ app desktop: nhiều phần tử nằm trong vùng nhìn thấy hơn, chuột không bấm ra ngoài cửa sổ.
+    */
+   private static void maximizeAppWindow(AppiumDriver driver) {
+      try {
+         Object window = driver.executeScript("windows: getWindowElement");
+         driver.executeScript("windows: maximize", Map.of("elementId", AppBy.elementId(window)));
+      } catch (Exception e) {
+         LogUtils.warn("Không phóng to được cửa sổ app: " + e.getMessage());
+      }
+   }
+
+   /**
+    * Thay %LOCALAPPDATA%, %USERPROFILE%... trong đường dẫn app Windows bằng giá trị thật của máy đang chạy,
+    * để device.json dùng chung được cho mọi máy (bản cài mặc định nằm ở %LOCALAPPDATA%\Programs\Book AnhTester).
+    */
+   private static String expandWindowsEnv(String value) {
+      if (value == null) {
+         return null;
+      }
+      java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("%([A-Za-z0-9_]+)%").matcher(value);
+      StringBuilder result = new StringBuilder();
+      while (matcher.find()) {
+         String env = System.getenv(matcher.group(1));
+         matcher.appendReplacement(result, java.util.regex.Matcher.quoteReplacement(env != null ? env : matcher.group()));
+      }
+      matcher.appendTail(result);
+      return result.toString();
    }
 
    private static boolean notEmpty(String value) {

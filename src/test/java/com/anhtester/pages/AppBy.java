@@ -3,15 +3,18 @@ package com.anhtester.pages;
 import com.anhtester.drivers.DriverManager;
 import com.anhtester.utils.LogUtils;
 import io.appium.java_client.AppiumBy;
+import io.appium.java_client.remote.AppiumWebElement;
 import org.openqa.selenium.By;
 import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.remote.RemoteWebElement;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * Locator đa nền tảng (Android + iOS) cho app Anh Tester Book (Hybrid: React trong WebView, đóng gói bằng Capacitor).
+ * Locator đa nền tảng (Android + iOS + Windows desktop) cho app Anh Tester Book
+ * (Hybrid: React trong WebView, đóng gói bằng Capacitor cho mobile và Electron cho desktop).
  * <p>
  * Locator được chọn theo platform TẠI THỜI ĐIỂM TÌM ELEMENT (đọc platformName của session hiện tại),
  * nên Page Object dùng chung một khai báo cho cả Android và iOS.
@@ -23,7 +26,11 @@ import java.util.Map;
  *              => dùng AppiumBy.androidPredicateString("resource-id == 'sign-in-email'")
  *   iOS     -> (chưa kiểm chứng) tìm theo accessibility id
  *              => dùng AppiumBy.accessibilityId("sign-in-email")
+ *   Windows -> Chromium đưa id HTML ra AutomationId của UI Automation (Appium 4 + driver WinCore)
+ *              => dùng AppiumBy.accessibilityId("sign-in-email") (WinCore: accessibility id = AutomationId)
  * </pre>
+ * Windows: chữ hiển thị / nhãn trợ năng là thuộc tính Name ⇒ text(...) dùng AppiumBy.name,
+ * contains / starts-with / regex dùng XPath 2.0 trên cây UI Automation (WinCore hỗ trợ matches()).
  * Không dùng UiSelector/UiScrollable (-android uiautomator): đã deprecated từ java-client 11
  * vì Google đang gỡ chúng khỏi UiAutomator. Thay bằng:
  * - androidPredicateString / androidClassChain (UiAutomator2 driver >= 10.2.0)
@@ -42,6 +49,7 @@ public final class AppBy {
    public static By testId(String id) {
       return new PlatformBy("testId: " + id,
               androidPredicate("resource-id == " + quote(id)),
+              AppiumBy.accessibilityId(id),
               AppiumBy.accessibilityId(id));
    }
 
@@ -53,7 +61,9 @@ public final class AppBy {
       return new PlatformBy("testId (scroll): " + id,
               new ScrollIntoViewBy(androidPredicate(androidSelector),
                       Map.of("strategy", "-android predicate string", "selector", androidSelector)),
-              new ScrollIntoViewBy(AppiumBy.accessibilityId(id), Map.of("name", id)));
+              new ScrollIntoViewBy(AppiumBy.accessibilityId(id), Map.of("name", id)),
+              // Cây UI Automation của Chromium có cả phần tử ngoài màn hình, không cần cuộn để tìm thấy
+              AppiumBy.accessibilityId(id));
    }
 
    /**
@@ -62,7 +72,8 @@ public final class AppBy {
    public static By testIdMatches(String regex) {
       return new PlatformBy("testId matches: " + regex,
               androidPredicate("resource-id MATCHES " + quote(regex)),
-              predicate("name MATCHES " + quote(regex)));
+              predicate("name MATCHES " + quote(regex)),
+              windowsXpath("//*[matches(@AutomationId, " + xpathLiteral("^(" + regex + ")$") + ")]"));
    }
 
    /**
@@ -71,7 +82,9 @@ public final class AppBy {
    public static By testIdMatchesAndLabelContains(String regex, String label) {
       return new PlatformBy("testId matches: " + regex + " & label contains: " + label,
               androidPredicate("resource-id MATCHES " + quote(regex) + " AND content-desc CONTAINS " + quote(label)),
-              predicate("name MATCHES " + quote(regex) + " AND label CONTAINS " + quote(label)));
+              predicate("name MATCHES " + quote(regex) + " AND label CONTAINS " + quote(label)),
+              windowsXpath("//*[matches(@AutomationId, " + xpathLiteral("^(" + regex + ")$") + ")"
+                      + " and contains(@Name, " + xpathLiteral(label) + ")]"));
    }
 
    /**
@@ -80,28 +93,44 @@ public final class AppBy {
    public static By text(String text) {
       return new PlatformBy("text: " + text,
               androidPredicate("text == " + quote(text)),
-              predicate("label == " + quote(text)));
+              predicate("label == " + quote(text)),
+              AppiumBy.name(text));
    }
 
    public static By textContains(String text) {
       return new PlatformBy("text contains: " + text,
               androidPredicate("text CONTAINS " + quote(text)),
-              predicate("label CONTAINS " + quote(text)));
+              predicate("label CONTAINS " + quote(text)),
+              windowsXpath("//*[contains(@Name, " + xpathLiteral(text) + ")]"));
    }
 
    public static By textStartsWith(String text) {
       return new PlatformBy("text starts with: " + text,
               androidPredicate("text BEGINSWITH " + quote(text)),
-              predicate("label BEGINSWITH " + quote(text)));
+              predicate("label BEGINSWITH " + quote(text)),
+              windowsXpath("//*[starts-with(@Name, " + xpathLiteral(text) + ")]"));
    }
 
    /**
-    * Nhãn trợ năng (accessibilityLabel): content-desc trên Android, label trên iOS.
+    * Nhãn trợ năng (accessibilityLabel): content-desc trên Android, label trên iOS, Name trên Windows.
     */
    public static By accessibilityLabel(String label) {
       return new PlatformBy("accessibility label: " + label,
               androidPredicate("content-desc == " + quote(label)),
-              predicate("label == " + quote(label)));
+              predicate("label == " + quote(label)),
+              AppiumBy.name(label));
+   }
+
+   /**
+    * accessibility id của Appium: Android khớp content-desc, iOS khớp name.
+    * Trên Windows, accessibility id của WinCore là AutomationId (= id HTML, dành cho testId),
+    * còn chữ trợ năng nằm ở Name ⇒ dùng AppiumBy.name.
+    */
+   public static By accessibilityId(String value) {
+      return new PlatformBy("accessibility id: " + value,
+              AppiumBy.accessibilityId(value),
+              AppiumBy.accessibilityId(value),
+              AppiumBy.name(value));
    }
 
    /**
@@ -110,14 +139,37 @@ public final class AppBy {
    public static By firstTextField() {
       return new PlatformBy("first text field",
               AppiumBy.androidClassChain("**/android.widget.EditText[1]"),
-              AppiumBy.iOSClassChain("**/XCUIElementTypeTextField[1]"));
+              AppiumBy.iOSClassChain("**/XCUIElementTypeTextField[1]"),
+              windowsXpath("(//Edit)[1]"));
    }
 
    // ===================== Platform =====================
 
    public static boolean isIOS() {
+      return isPlatform("IOS");
+   }
+
+   public static boolean isWindows() {
+      return isPlatform("WINDOWS");
+   }
+
+   /**
+    * Id của phần tử (W3C element id) để truyền cho lệnh `windows: ...` của WinCore.
+    * java-client 11 trả về AppiumWebElement (không phải RemoteWebElement) nên phải xét cả hai.
+    */
+   public static String elementId(Object element) {
+      if (element instanceof AppiumWebElement appiumElement) {
+         return appiumElement.getId();
+      }
+      if (element instanceof RemoteWebElement remoteElement) {
+         return remoteElement.getId();
+      }
+      throw new IllegalArgumentException("Không lấy được id của phần tử: " + element);
+   }
+
+   private static boolean isPlatform(String name) {
       Object platform = DriverManager.getDriver().getCapabilities().getPlatformName();
-      return platform != null && platform.toString().equalsIgnoreCase("IOS");
+      return platform != null && platform.toString().equalsIgnoreCase(name);
    }
 
    // ===================== Helpers =====================
@@ -130,6 +182,17 @@ public final class AppBy {
       return AppiumBy.iOSNsPredicateString(predicate);
    }
 
+   private static By windowsXpath(String xpath) {
+      return AppiumBy.xpath(xpath);
+   }
+
+   /**
+    * Chuỗi trong XPath 2.0 (WinCore): đặt trong nháy đơn, nháy đơn bên trong viết đôi.
+    */
+   private static String xpathLiteral(String value) {
+      return "'" + value.replace("'", "''") + "'";
+   }
+
    /**
     * Chuỗi trong predicate (NSPredicate trên iOS, predicate string của UiAutomator2 trên Android), đặt trong nháy đơn.
     */
@@ -138,27 +201,36 @@ public final class AppBy {
    }
 
    /**
-    * By chọn locator Android hoặc iOS theo platform của session hiện tại.
+    * By chọn locator Android, iOS hoặc Windows theo platform của session hiện tại.
     */
    private static final class PlatformBy extends By {
       private final String description;
       private final By android;
       private final By ios;
+      private final By windows;
 
-      private PlatformBy(String description, By android, By ios) {
+      private PlatformBy(String description, By android, By ios, By windows) {
          this.description = description;
          this.android = android;
          this.ios = ios;
+         this.windows = windows;
+      }
+
+      private By current() {
+         if (isWindows()) {
+            return windows;
+         }
+         return isIOS() ? ios : android;
       }
 
       @Override
       public List<WebElement> findElements(SearchContext context) {
-         return (isIOS() ? ios : android).findElements(context);
+         return current().findElements(context);
       }
 
       @Override
       public WebElement findElement(SearchContext context) {
-         return (isIOS() ? ios : android).findElement(context);
+         return current().findElement(context);
       }
 
       @Override
