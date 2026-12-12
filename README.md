@@ -152,7 +152,9 @@ appium-java-v4
         │   ├── common/BaseTest.java    # Start Appium server (@BeforeTest), tạo session (@BeforeMethod)
         │   ├── listeners/              # TestListener (log, quay video, ảnh), AllureListener (đính kèm ảnh/video/log vào report)
         │   ├── pages/                  # Page Object: Base, Dashboard, SignIn, Register, Book + AppBy (locator đa nền tảng)
-        │   ├── testcases/              # RegisterTest, LoginTest, BookTest
+        │   │   └── desktop/            # Riêng app desktop: DesktopAppPage (menu cửa sổ, About, tiêu đề), ZoomPage
+        │   ├── testcases/              # RegisterTest, LoginTest, BookTest (chạy chung Android / iOS / Windows)
+        │   │   └── desktop/            # Riêng app desktop: DesktopWindowTest, DesktopMenuTest, DesktopKeyboardTest, DesktopZoomTest
         │   └── utils/AccountManager.java  # Lưu/đọc tài khoản test vào account.properties
         └── resources
             ├── configs/config.properties
@@ -345,10 +347,27 @@ Suite này dùng device `book_desktop_local`: app mở kèm `--api-url=http://lo
 
 **Dùng Appium server đã bật sẵn** (để xem log trong một terminal riêng): mọi key trong `config.properties` ghi đè được bằng `-D`, VD `"-DAPPIUM_DRIVER_LOCAL_SERVICE=false"`.
 
-Đã chạy kiểm chứng (2026-12-12, Appium 4.1.0 + WinCore 6.2.0, Windows 11, backend local): `Suite_BookApp_Windows_Local.xml` — `RegisterTest` 7, `LoginTest` 8, `BookTest` 7, `DesktopZoomTest` 4 — **26/26 PASS hai lần liên tiếp**, dùng chung Page Object với Android.
+Đã chạy kiểm chứng (2026-12-12, Appium 4.1.0 + WinCore 6.2.0, Windows 11, backend local): `Suite_BookApp_Windows_Local.xml` — `RegisterTest` 7, `LoginTest` 8, `BookTest` 7 và 12 test desktop — **34/34 PASS**, mỗi test PASS hai lần liên tiếp.
 
-Test riêng của desktop: `DesktopZoomTest` (tỉ lệ giao diện 80% → 200% kiểu Telegram: nút, phím tắt, giá trị biên), Page `ZoomPage`.
-Suite `Suite_BookApp_Windows.xml` chạy thêm `LoginTest` để thấy cùng một test chạy trên cả Android lẫn Windows.
+**Hai loại test trên Windows:**
+- **Test chức năng dùng chung** (`testcases/RegisterTest`, `LoginTest`, `BookTest`): cùng file với Android / iOS, chỉ khác suite (`platformName = Windows`). `AppBy` tự đổi locator theo nền tảng.
+- **Test riêng của desktop** (`testcases/desktop/`), những thứ chỉ app desktop mới có:
+
+| Class | Test | Kiểm tra |
+|---|---|---|
+| `DesktopWindowTest` | 1 | Tiêu đề cửa sổ cố định `Book AnhTester` khi chuyển trang |
+| `DesktopMenuTest` | 4 | Thanh menu File / Edit / View / Help; View → Zoom in / Zoom out; Help → About mở hộp thoại native có `Version: x.y.z`, bấm OK đóng; menu đổi sang Tệp / Sửa / Xem / Trợ giúp theo ngôn ngữ app |
+| `DesktopKeyboardTest` | 3 | Enter ở ô Password gửi form (form trống báo lỗi, đúng tài khoản thì đăng nhập); Tab từ Email sang Password (thuộc tính `HasKeyboardFocus`) |
+| `DesktopZoomTest` | 4 | Tỉ lệ giao diện 80% → 200% kiểu Telegram: nút, phím tắt, giá trị biên |
+
+Locator phần native (menu, hộp thoại) dùng UI Automation trực tiếp: `//MenuBar/*[@Name='View']`, mục menu có kèm phím tắt trong Name (`Zoom in Ctrl+=`) nên tìm bằng `starts-with`, nút `OK` của hộp thoại là nút Win32 (`CCPushButton`).
+
+| Suite | Chạy gì |
+|---|---|
+| `Suite_BookApp_Windows.xml` | Tất cả (chung + desktop), app gọi production |
+| `Suite_BookApp_Windows_Local.xml` | Tất cả, app gọi backend local |
+| `Suite_Desktop_Windows_Local.xml` | Chỉ 12 test trong `testcases/desktop/`, backend local |
+| `Suite_LoginTest_Windows_Local.xml` | Chỉ `LoginTest`, backend local |
 
 ### Ghi chú khác
 - Dữ liệu sách tải bất đồng bộ từ API: dùng explicit wait chờ text (`waitForTextContains`).

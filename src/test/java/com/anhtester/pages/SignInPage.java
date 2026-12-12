@@ -1,7 +1,11 @@
 package com.anhtester.pages;
 
+import com.anhtester.drivers.DriverManager;
+import com.anhtester.keywords.MobileUI;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
+import org.openqa.selenium.interactions.Actions;
 import org.testng.Assert;
 
 /**
@@ -39,6 +43,27 @@ public class SignInPage extends BasePage {
    public SignInPage clickLogin() {
       click(loginButton);
       return this;
+   }
+
+   @Step("Nhấn Enter trong ô Password để gửi form")
+   public SignInPage submitByEnterKey() {
+      click(passwordField);
+      new Actions(DriverManager.getDriver()).sendKeys(Keys.ENTER).perform();
+      return this;
+   }
+
+   @Step("Đặt con trỏ vào ô Email rồi nhấn Tab")
+   public SignInPage pressTabFromEmail() {
+      click(emailField);
+      new Actions(DriverManager.getDriver()).sendKeys(Keys.TAB).perform();
+      return this;
+   }
+
+   /**
+    * Ô Password đang có focus bàn phím (thuộc tính UI Automation HasKeyboardFocus, chỉ có trên Windows).
+    */
+   public boolean isPasswordFieldFocused() {
+      return "true".equalsIgnoreCase(MobileUI.getElementAttribute(passwordField, "HasKeyboardFocus", DEFAULT_TIMEOUT));
    }
 
    @Step("Đăng nhập với email: {0}")

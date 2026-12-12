@@ -16,7 +16,11 @@
             <class name="com.anhtester.testcases.RegisterTest"/>
             <class name="com.anhtester.testcases.LoginTest"/>
             <class name="com.anhtester.testcases.BookTest"/>
-            <class name="com.anhtester.testcases.DesktopZoomTest"/>
+            <!-- Test riêng của desktop (testcases/desktop) -->
+            <class name="com.anhtester.testcases.desktop.DesktopWindowTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopMenuTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopKeyboardTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopZoomTest"/>
         </classes>
     </test>
 

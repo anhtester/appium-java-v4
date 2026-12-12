@@ -1,0 +1,22 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+
+<!--
+  Chỉ các test riêng của app desktop Windows (package testcases/desktop): cửa sổ, menu, bàn phím, tỉ lệ giao diện.
+  Gọi backend local (device book_desktop_local). Cần MySQL + backend repo book.anhtester.com đang chạy.
+-->
+<suite name="Anh Tester Book App - Windows desktop only" verbose="1">
+
+    <test name="Windows - desktop features" preserve-order="true">
+        <parameter name="platformName" value="Windows"/>
+        <parameter name="deviceName" value="book_desktop_local"/>
+        <parameter name="host" value="127.0.0.1"/>
+        <parameter name="port" value="4723"/>
+        <classes>
+            <class name="com.anhtester.testcases.desktop.DesktopWindowTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopMenuTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopKeyboardTest"/>
+            <class name="com.anhtester.testcases.desktop.DesktopZoomTest"/>
+        </classes>
+    </test>
+
+</suite>

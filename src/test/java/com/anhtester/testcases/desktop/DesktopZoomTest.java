@@ -1,8 +1,8 @@
-package com.anhtester.testcases;
+package com.anhtester.testcases.desktop;
 
 import com.anhtester.common.BaseTest;
 import com.anhtester.drivers.DriverManager;
-import com.anhtester.pages.ZoomPage;
+import com.anhtester.pages.desktop.ZoomPage;
 import io.qameta.allure.Description;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;

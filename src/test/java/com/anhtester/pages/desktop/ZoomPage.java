@@ -1,6 +1,7 @@
-package com.anhtester.pages;
+package com.anhtester.pages.desktop;
 
 import com.anhtester.drivers.DriverManager;
+import com.anhtester.pages.BasePage;
 import com.anhtester.keywords.MobileUI;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
