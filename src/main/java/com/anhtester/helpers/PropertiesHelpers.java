@@ -57,7 +57,15 @@ public final class PropertiesHelpers {
         setFile(DEFAULT_FILE);
     }
 
+    /**
+     * Đọc giá trị cấu hình. Truyền -D<KEY>=<giá trị> khi chạy Maven thì ghi đè giá trị trong file,
+     * VD: mvnw test -DAPPIUM_DRIVER_LOCAL_SERVICE=false (dùng Appium server đã bật sẵn).
+     */
     public static synchronized String getValue(String key) {
+        String override = System.getProperty(key);
+        if (override != null) {
+            return override;
+        }
         if (properties == null) {
             setDefaultFile();
         }

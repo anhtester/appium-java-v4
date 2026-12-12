@@ -58,6 +58,14 @@
                "app": "%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe",
                "appArguments": "--no-update-check",
                "waitForAppLaunch": 30
+            },
+            "book_desktop_local": {
+               "platformName": "Windows",
+               "automationName": "Wincore",
+               "deviceName": "WindowsPC",
+               "app": "%LOCALAPPDATA%\\Programs\\Book AnhTester\\Book AnhTester.exe",
+               "appArguments": "--no-update-check --api-url=http://localhost:4566",
+               "waitForAppLaunch": 30
             }
          }
       }

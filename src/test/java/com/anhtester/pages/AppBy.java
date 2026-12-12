@@ -62,7 +62,7 @@ public final class AppBy {
               new ScrollIntoViewBy(androidPredicate(androidSelector),
                       Map.of("strategy", "-android predicate string", "selector", androidSelector)),
               new ScrollIntoViewBy(AppiumBy.accessibilityId(id), Map.of("name", id)),
-              // Cây UI Automation của Chromium có cả phần tử ngoài màn hình, không cần cuộn để tìm thấy
+              // Windows: PlatformBy tự cuộn vào vùng nhìn thấy (WindowsScrollIntoViewBy)
               AppiumBy.accessibilityId(id));
    }
 
@@ -213,7 +213,9 @@ public final class AppBy {
          this.description = description;
          this.android = android;
          this.ios = ios;
-         this.windows = windows;
+         // Windows: cây UI Automation trả cả phần tử nằm ngoài cửa sổ (displayed = false), còn UiAutomator2
+         // chỉ thấy phần tử trên màn hình ⇒ mọi locator Windows tự cuộn phần tử đầu tiên vào vùng nhìn thấy
+         this.windows = windows instanceof WindowsScrollIntoViewBy ? windows : new WindowsScrollIntoViewBy(windows);
       }
 
       private By current() {
@@ -236,6 +238,38 @@ public final class AppBy {
       @Override
       public String toString() {
          return "AppBy." + description;
+      }
+   }
+
+   /**
+    * Windows (WinCore): element đã có trong cây nhưng nằm ngoài vùng nhìn thấy của cửa sổ
+    * thì gọi "windows: scrollIntoView" rồi tìm lại.
+    */
+   private static final class WindowsScrollIntoViewBy extends By {
+      private final By target;
+
+      private WindowsScrollIntoViewBy(By target) {
+         this.target = target;
+      }
+
+      @Override
+      public List<WebElement> findElements(SearchContext context) {
+         List<WebElement> elements = target.findElements(context);
+         if (elements.isEmpty() || elements.get(0).isDisplayed()) {
+            return elements;
+         }
+         try {
+            DriverManager.getDriver().executeScript("windows: scrollIntoView",
+                    Map.of("elementId", elementId(elements.get(0))));
+         } catch (Exception e) {
+            LogUtils.info("[AppBy] windows: scrollIntoView " + target + " không thành công: " + e.getMessage());
+         }
+         return target.findElements(context);
+      }
+
+      @Override
+      public String toString() {
+         return "ScrollIntoView(" + target + ")";
       }
    }
 

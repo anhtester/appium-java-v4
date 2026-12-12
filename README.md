@@ -326,7 +326,9 @@ Cấu hình trong `device.json` → `windows` → `book_desktop`:
 | `firstTextField()` | XPath `(//Edit)[1]` |
 
 Khác biệt đã xử lý trong code (chỉ áp cho Windows):
+- **Phần tử ngoài cửa sổ:** cây UI Automation trả cả phần tử nằm dưới mép cửa sổ nhưng `displayed = false` (UiAutomator2 thì chỉ thấy phần tử trên màn hình). Mọi locator Windows trong `AppBy` tự gọi `windows: scrollIntoView` cho phần tử đầu tiên khi nó chưa hiển thị.
 - **Click bằng chuột thật** vào giữa phần tử: `BasePage.click()` gọi `windows: scrollIntoView` trước, để phần tử nằm dưới mép cửa sổ không bị bấm trượt sang app khác.
+- **Nhập chữ không qua bộ gõ:** gõ phím thật thì đi qua Unikey / EVKey của máy, kiểu Telex biến `auto.test` thành `auto.tét`. `BasePage.setText()` trên Windows dùng `windows: setValue` (UIA ValuePattern), không gõ phím.
 - **Phím tắt** (`Ctrl + =`, `Esc`...): `focusAppWindowOnWindows()` gọi `windows: setFocus` lên cửa sổ app trước khi gửi phím.
 - Mở phiên xong `BaseTest` phóng to cửa sổ app (`windows: maximize`).
 - `data-testid` **không** có trong cây UI Automation, chỉ `id` mới có.
@@ -335,7 +337,15 @@ Khác biệt đã xử lý trong code (chỉ áp cho Windows):
 - Báo `Unable to establish loopback connection` ngay khi tạo driver: JDK không tạo được socket nội bộ trong thư mục TEMP của máy.
   Tạo thư mục ngắn rồi chạy lại trong cùng cửa sổ PowerShell: `New-Item -ItemType Directory -Force C:\gtmp; $env:JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\gtmp'`.
 
-Đã chạy kiểm chứng (2026-12-11, Appium 4.1.0 + WinCore 6.2.0, Windows 11): `DesktopZoomTest` 4/4 và `LoginTest.testSignInPageDisplayed`, `testLoginWithEmptyForm` PASS hai lần liên tiếp. Các test cần tài khoản (đăng ký, đăng nhập đúng) chưa chạy trên Windows.
+**Chạy với backend local** (không tạo tài khoản rác trên production): bật MySQL + backend của repo `book.anhtester.com` (`cd backend && bun run dev`, DB đã seed), rồi:
+```powershell
+.\mvnw.cmd test "-Dsurefire.suiteXmlFiles=src/test/resources/suites/Suite_BookApp_Windows_Local.xml"
+```
+Suite này dùng device `book_desktop_local`: app mở kèm `--api-url=http://localhost:4566`.
+
+**Dùng Appium server đã bật sẵn** (để xem log trong một terminal riêng): mọi key trong `config.properties` ghi đè được bằng `-D`, VD `"-DAPPIUM_DRIVER_LOCAL_SERVICE=false"`.
+
+Đã chạy kiểm chứng (2026-12-12, Appium 4.1.0 + WinCore 6.2.0, Windows 11, backend local): `Suite_BookApp_Windows_Local.xml` — `RegisterTest` 7, `LoginTest` 8, `BookTest` 7, `DesktopZoomTest` 4 — **26/26 PASS hai lần liên tiếp**, dùng chung Page Object với Android.
 
 Test riêng của desktop: `DesktopZoomTest` (tỉ lệ giao diện 80% → 200% kiểu Telegram: nút, phím tắt, giá trị biên), Page `ZoomPage`.
 Suite `Suite_BookApp_Windows.xml` chạy thêm `LoginTest` để thấy cùng một test chạy trên cả Android lẫn Windows.

@@ -1,0 +1,24 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd" >
+
+<!--
+  App desktop Book AnhTester trên Windows, gọi BACKEND LOCAL (http://localhost:4566) thay cho production:
+  device "book_desktop_local" mở app kèm tham số api-url trỏ localhost:4566 (xem appArguments trong device.json).
+  Cần chạy trước: MySQL + backend repo book.anhtester.com (cd backend && bun run dev), DB đã có dữ liệu mẫu (lệnh seed của backend).
+  Thứ tự: Register (tạo tài khoản, lưu configs/account.properties) -> Login (đọc lại) -> Book -> Zoom.
+-->
+<suite name="Anh Tester Book App - Windows desktop (backend local)" verbose="1">
+
+    <test name="Windows - Book AnhTester desktop - local backend" preserve-order="true">
+        <parameter name="platformName" value="Windows"/>
+        <parameter name="deviceName" value="book_desktop_local"/>
+        <parameter name="host" value="127.0.0.1"/>
+        <parameter name="port" value="4723"/>
+        <classes>
+            <class name="com.anhtester.testcases.RegisterTest"/>
+            <class name="com.anhtester.testcases.LoginTest"/>
+            <class name="com.anhtester.testcases.BookTest"/>
+            <class name="com.anhtester.testcases.DesktopZoomTest"/>
+        </classes>
+    </test>
+
+</suite>

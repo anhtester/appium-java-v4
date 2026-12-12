@@ -13,8 +13,10 @@
         <parameter name="host" value="127.0.0.1"/>
         <parameter name="port" value="4723"/>
         <classes>
-            <class name="com.anhtester.testcases.DesktopZoomTest"/>
+            <class name="com.anhtester.testcases.RegisterTest"/>
             <class name="com.anhtester.testcases.LoginTest"/>
+            <class name="com.anhtester.testcases.BookTest"/>
+            <class name="com.anhtester.testcases.DesktopZoomTest"/>
         </classes>
     </test>
 

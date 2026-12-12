@@ -116,8 +116,24 @@ public class BasePage {
    }
 
    protected void setText(By locator, String value) {
+      if (AppBy.isWindows()) {
+         setValueOnWindows(locator, value);
+         return;
+      }
       MobileUI.setText(locator, value, DEFAULT_TIMEOUT);
       hideKeyboardOnIOS();
+   }
+
+   /**
+    * Windows: gán giá trị qua UI Automation (ValuePattern, lệnh "windows: setValue") thay vì gõ phím.
+    * Gõ phím thật thì đi qua bộ gõ của máy: bật Unikey / EVKey kiểu Telex là "auto.test" thành "auto.tét".
+    */
+   protected void setValueOnWindows(By locator, String value) {
+      scrollIntoViewOnWindows(locator);
+      WebElement element = MobileUI.waitForElementVisible(locator, DEFAULT_TIMEOUT);
+      DriverManager.getDriver().executeScript("windows: setValue",
+              Map.of("elementId", AppBy.elementId(element), "value", value));
+      LogUtils.info("[Windows] setValue " + locator + " = '" + value + "'");
    }
 
    /**
